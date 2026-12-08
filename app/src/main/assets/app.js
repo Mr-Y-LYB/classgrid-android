@@ -26,16 +26,16 @@
     app:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 10v6m0-9v.5"/>',
     school:'<path d="M3 10 12 4l9 6v10H3V10Zm3 3h12m-9 0v7m6-7v7"/>',
     file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>',
-    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18m0-18c5 4 5 14 0 18"/>',
     clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     update:'<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-2l2 5M4 12l2 5a8 8 0 0 0 13-2"/>',
-    message:'<path d="M4 5h16v12H8l-4 3zM8 10h8m-8 3h5"/>'
+    message:'<path d="M4 5h16v12H8l-4 3zM8 10h8m-8 3h5"/>',
+    palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.6-.3-1.1-.6-1.5-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-7.5-9-7.5Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="8" r="1.2"/>'
   };
   const panelIcon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${panelIcons[name]}</svg>`;
   const themeIcon=dark=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark?'<path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'}</svg>`;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 这两个值只在界面展示用，读不到也不能让整个脚本中断（否则就是白屏）
-  let appVersion='2.2.1',androidVersion='';
+  let appVersion='2.4.0',androidVersion='';
   try{if(native&&typeof native.appVersion==='function')appVersion=native.appVersion()||appVersion;}catch(e){}
   try{if(native&&typeof native.androidVersion==='function')androidVersion=native.androidVersion()||'';}catch(e){}
   let page='home',settingsTab='table',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
@@ -87,11 +87,27 @@
     const t=state.settings.theme;
     return t==='dark'||(t==='auto'&&systemPrefersDark());
   }
+  // 把选定强调色写进 :root 的自定义属性。M3 的角色名保持原样，
+  // 只是 primary 这一组换掉，surface / outline 等中性色继续用 material.css 的。
+  function applyAccent(){
+    const root=document.documentElement;
+    const p=M.accentPalette(state.settings.accent);
+    const set=isDark()?p.dark:p.light;
+    root.style.setProperty('--md-sys-color-primary',set.primary);
+    root.style.setProperty('--md-sys-color-on-primary',set.onPrimary);
+    root.style.setProperty('--md-sys-color-primary-container',set.container);
+    root.style.setProperty('--md-sys-color-on-primary-container',set.onContainer);
+    root.style.setProperty('--md-sys-color-secondary',set.secondary);
+    root.style.setProperty('--md-sys-color-secondary-container',set.secondaryContainer);
+    root.style.setProperty('--md-sys-color-surface-tint',set.primary);
+    root.dataset.accent=p.id;
+  }
   function applyTheme(animate){
     const dark=isDark();
     const root=document.documentElement;
     const commit=()=>{
       root.dataset.theme=dark?'dark':'light';
+      applyAccent();
       const meta=$('meta[name="theme-color"]');if(meta)meta.content=dark?'#111416':'#f9f9fc';
       const switcher=$('#theme-switch');if(switcher){switcher.innerHTML=themeIcon(dark);switcher.setAttribute('aria-label',dark?'切换到白天模式':'切换到夜间模式');switcher.title=dark?'白天模式':'夜间模式';}
     };
@@ -102,7 +118,14 @@
       root.classList.add('theme-transition');
       const vt=document.startViewTransition(commit);
       const done=()=>root.classList.remove('theme-transition');
-      if(vt&&vt.finished)vt.finished.then(done,done);else setTimeout(done,320);
+      // vt.ready / vt.finished / vt.updateCallbackDone 在导航或页面隐藏时会被
+      // 中止并以 InvalidStateError 拒绝；三个都要兜底，否则就是一条未处理的
+      // promise 拒绝（控制台里表现为 Uncaught (in promise)）。
+      if(vt){
+        if(vt.ready&&vt.ready.catch)vt.ready.catch(()=>{});
+        if(vt.updateCallbackDone&&vt.updateCallbackDone.catch)vt.updateCallbackDone.catch(()=>{});
+        if(vt.finished)vt.finished.then(done,done);else setTimeout(done,320);
+      }else setTimeout(done,320);
     }else if(animate){
       root.classList.add('theme-transition');
       commit();
@@ -597,17 +620,12 @@
   function openImport(){
     pagePanel('导入课表',`<div class="import-page"><div class="import-section-label">教务系统</div><div class="import-sources">
       <button type="button" class="import-source" data-action="school"><span class="source-icon">${panelIcon('school')}</span>
-      <span class="source-copy"><strong>沈阳化工大学</strong><small>登录后提取个人课表</small></span><span class="source-arrow">›</span></button>
-      <button type="button" class="import-source" data-action="other-school"><span class="source-icon globe">${panelIcon('globe')}</span><span class="source-copy"><strong>其他学校网页</strong><small>使用教务系统网址</small></span><span class="source-arrow">›</span></button></div>
+      <span class="source-copy"><strong>沈阳化工大学</strong><small>登录后提取个人课表</small></span><span class="source-arrow">›</span></button></div>
       <div class="import-section-label">本地导入</div><div class="import-files">
       <button type="button" class="import-source" data-action="pick-file"><span class="source-icon file">${panelIcon('file')}</span>
       <span class="source-copy"><strong>选择课表文件</strong><small>CSV / Excel / JSON 备份</small></span><span class="source-arrow">›</span></button>
       <button type="button" class="import-template" data-action="template" aria-label="下载 CSV 课程模板"><span class="template-copy"><strong>CSV 模板</strong><small>填写课程、教室和周次</small></span><span class="template-download">${navIcon('import')}<span>下载</span></span></button></div>
       <p class="import-help">导入后先核对课程，再保存到课表。</p></div>`);
-  }
-  function openOtherSchool(){
-    modal('其他学校网页',field('教务系统网址','<input id="portal-url" type="url" placeholder="https://..." inputmode="url" autocapitalize="off" spellcheck="false">'),
-      '<button class="button fill" data-action="import">返回</button><button class="button primary fill" data-action="custom-portal">打开网页</button>');
   }
   function previewImport(result,source){
     pendingImport={...result,source};
@@ -647,7 +665,7 @@
     }catch(e){$('#import-error').textContent=e.message;$('#import-summary').hidden=true;$('#import-course-preview').innerHTML='';}
   }
   function openSettings(){
-    if(appearanceBackup===null)appearanceBackup=state.settings.theme;
+    if(appearanceBackup===null)appearanceBackup={theme:state.settings.theme,accent:state.settings.accent};
     if(native?.reminderStatus){try{reminderStatus=JSON.parse(native.reminderStatus());}catch(e){}}
     pagePanel('设置',`<div class="settings-page"><div class="settings-tabs" role="tablist" aria-label="设置分类">
       <button type="button" role="tab" aria-selected="true" class="selected" data-action="settings-tab" data-tab="table">课表</button>
@@ -663,7 +681,14 @@
       <label><input type="radio" name="appearance" value="auto" ${state.settings.theme==='auto'?'checked':''}>跟随系统</label>
       <label><input type="radio" name="appearance" value="light" ${state.settings.theme==='light'?'checked':''}>浅色</label>
       <label><input type="radio" name="appearance" value="dark" ${state.settings.theme==='dark'?'checked':''}>深色</label></div>
-      <p class="muted appearance-hint">跟随系统时，手机切到深色模式会自动跟着变；课表左上角的太阳／月亮按钮可随时手动切换。</p></div></section>
+      <p class="muted appearance-hint">跟随系统时，手机切到深色模式会自动跟着变；课表左上角的太阳／月亮按钮可随时手动切换。</p></div>
+      <h3 class="panel-heading">${panelIcon('palette')}<span>主题颜色</span></h3>
+      <div class="panel-card accent-card">
+      <div class="accent-grid" role="radiogroup" aria-label="主题颜色">
+      ${M.ACCENTS.map(a=>{const tone=isDark()?a.dark:a.light;return `<button type="button" class="accent-chip${state.settings.accent===a.id?' selected':''}" data-action="accent" data-accent="${a.id}" role="radio" aria-checked="${state.settings.accent===a.id}" aria-label="${esc(a.label)}" title="${esc(a.label)}">
+        <span class="accent-dot" style="background:${tone.primary}"></span><span class="accent-name">${esc(a.label)}</span></button>`;}).join('')}
+      </div>
+      <p class="muted accent-hint" id="accent-hint">主按钮、选中态与悬浮按钮都会换成这个颜色，课表方块保留各自的课程色。</p></div></section>
       <section class="settings-panel" data-tab="reminder" hidden><h3 class="panel-heading">${panelIcon('alarm')}<span>课前提醒</span></h3>
       <div class="panel-card"><label class="reminder-switch"><span>开启提醒</span><input id="reminder-enabled" type="checkbox" ${state.settings.remindersEnabled?'checked':''}></label>
       ${field('提前分钟',`<input id="reminder-minutes" type="number" min="0" max="240" value="${state.settings.reminderMinutes??15}">`)}
@@ -778,6 +803,18 @@
     if(action==='discard-changes'){const after=pendingLeave;pendingLeave=null;$('#discard-confirm')?.remove();dirtyTarget=null;if(after)after();return;}
     if(action==='close'||action==='close-overlay'){requestDismiss();return;}
     if(action==='theme'){const old=state.settings.theme;state.settings.theme=isDark()?'light':'dark';applyTheme(true);applyBackground(table);if(!save(false)){state.settings.theme=old;applyTheme(false);applyBackground(table);}return;}
+    if(action==='accent'){
+      const id=button?.dataset.accent;
+      if(!M.ACCENTS.some(x=>x.id===id)||state.settings.accent===id)return;
+      state.settings.accent=id;
+      applyTheme(true);
+      $$('.accent-chip').forEach(chip=>{
+        const on=chip.dataset.accent===id;
+        chip.classList.toggle('selected',on);
+        chip.setAttribute('aria-checked',String(on));
+      });
+      return;
+    }
     if(action==='prev'||action==='next'){week+=action==='prev'?-1:1;render();return;}
     if(action==='home'){navigation('home');return;}
     if(action==='today'){week=currentWeek();render();return;}
@@ -853,12 +890,7 @@
       table.exceptions.push(change);save();close();render();toast(`已调至 ${date} 第 ${start}-${end} 节`);return;
     }
     if(action==='import'){navigation('import');return;}
-    if(action==='other-school'){openOtherSchool();return;}
     if(action==='school'){if(native)native.openPortal('https://jws.syuct.edu.cn/');else toast('请在安卓应用中打开');return;}
-    if(action==='custom-portal'){
-      const url=$('#portal-url').value.trim();try{const u=new URL(url);if(u.protocol!=='https:')throw 0;if(native)native.openPortal(url);else toast('请在安卓应用中打开');}
-      catch(e){toast('请输入 HTTPS 网址');}return;
-    }
     if(action==='pick-file'){if(native)native.pickImport();else toast('请在安卓应用中选择文件');return;}
     if(action==='template'){exportFile('ClassGrid-课程模板.csv','text/csv','\uFEFF'+I.TEMPLATE);return;}
     if(action==='commit-import'){
@@ -879,7 +911,7 @@
     }
     if(action==='settings'){navigation('settings');return;}
     if(action==='settings-tab'){selectSettingsTab(button.dataset.tab);return;}
-    if(action==='cancel-settings'){if(appearanceBackup!==null){state.settings.theme=appearanceBackup;appearanceBackup=null;applyTheme(false);applyBackground(table);}leave(()=>{dirtyTarget=null;openSettings();});return;}
+    if(action==='cancel-settings'){if(appearanceBackup!==null){state.settings.theme=appearanceBackup.theme;state.settings.accent=appearanceBackup.accent;appearanceBackup=null;applyTheme(false);applyBackground(table);}leave(()=>{dirtyTarget=null;openSettings();});return;}
     if(action==='save-settings'){
       const name=$('#setting-name').value.trim(),date=$('#setting-date').value,weeks=Number($('#setting-weeks').value),mins=Number($('#reminder-minutes').value);
       if(!name||!/^\d{4}-\d\d-\d\d$/.test(date)||M.monday(date)!==date||weeks<1||weeks>30||mins<0||mins>240){$('#settings-error').textContent='请检查名称、第一周周一、总周数和提醒时间';return;}

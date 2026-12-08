@@ -590,8 +590,8 @@
 .import-template .template-copy strong{font-size:14px;line-height:20px;font-weight:500;color:var(--md-sys-color-on-surface)}
 .import-template .template-copy small{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
 .import-template .template-download{
-  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:36px;
-  border-radius:var(--md-shape-full);padding:8px 16px;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;
+  border-radius:var(--md-shape-full);padding:10px 16px;
   background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
   font-size:13px;line-height:18px;font-weight:500;
 }
@@ -637,6 +637,9 @@
 }
 .course-editor-sheet .course-name-row .color-ring{
   width:48px;height:48px;min-height:48px;padding:3px;align-self:center;box-shadow:none;
+  /* style.css 里为 flex-end 布局留的 margin-bottom 会把色环顶高，这里必须归零，
+     否则色环圆心比输入框低 5px、行高被撑到 58px */
+  margin:0;
   border:1px solid var(--md-sys-color-outline-variant);
 }
 .course-editor-sheet .course-name-row .color-ring span{border:3px solid var(--md-sys-color-surface-container-low);box-shadow:none}
@@ -1030,3 +1033,33 @@ body.dialog-open .fab,body.picker-open .fab{opacity:0;transform:scale(.85)}
 .appearance-card{padding-bottom:14px}
 .appearance-card .segmented{margin:2px 0 0}
 .appearance-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--md-sys-color-on-surface-variant)}
+
+/* --------------------------- 26. 主题颜色（强调色） ---------------------------
+   M3 里强调色只换 primary 一组角色，中性 surface 保持不变；色块用 roving 的
+   单选语义，选中态用 primary-container + outline 表示，不靠阴影堆叠。 */
+.accent-card{padding-bottom:14px}
+.accent-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:2px}
+.accent-chip{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-height:66px;padding:10px 4px;border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-shape-l);background:transparent;color:var(--md-sys-color-on-surface-variant);
+  font-size:11px;line-height:14px;font-weight:500;letter-spacing:.2px;
+  transition:background-color var(--md-dur-short) var(--md-ease-standard),
+             border-color var(--md-dur-short) var(--md-ease-standard),
+             color var(--md-dur-short) var(--md-ease-standard);
+}
+.accent-chip:active{background:var(--md-sys-color-surface-container-high)}
+.accent-dot{
+  width:26px;height:26px;border-radius:50%;display:block;flex:none;
+  box-shadow:0 0 0 1px rgba(0,0,0,.10) inset;
+}
+.accent-chip.selected{
+  background:var(--md-sys-color-primary-container);
+  border-color:var(--md-sys-color-primary);
+  color:var(--md-sys-color-on-primary-container);
+  font-weight:600;
+}
+.accent-chip.selected .accent-dot{box-shadow:0 0 0 3px var(--md-sys-color-surface-container-lowest),0 0 0 4px var(--md-sys-color-primary)}
+.accent-chip:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
+.accent-hint{margin:12px 2px 0;font-size:12px;line-height:1.5;color:var(--md-sys-color-on-surface-variant)}
+@media(max-width:359px){.accent-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

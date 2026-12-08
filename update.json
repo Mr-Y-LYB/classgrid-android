@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.3.1",
-  "body": "# ClassGrid v2.3.1\n\n- 修复更新检查被 CDN 旧缓存挡住的问题：各镜像对 @main 的缓存节奏不同（实测 gcore、testingcf 还停在上一个版本时，cdn.jsdelivr.net 已是新版），现在会同时询问所有源并取版本号最大的那份，不再「明明发了新版却提示已是最新」。\n- 更新信息请求超时收紧到连接 6 秒 / 读取 8 秒，拿到更高版本就提前结束，不再为慢源干等。\n\n手动下载（更新提示下载源失败时）：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.3.1.apk\n\nAPK SHA-256：5563353d96a608f9c2afac0ba3c9edcb112a1e9a94d7d1870a01ec6ca29da4e2\n",
+  "tag_name": "v2.4.0",
+  "body": "# ClassGrid v2.4.0\n\n## v2.4.0 · 2026-12-08\n\n- 导入课表只保留「沈阳化工大学」一个教务入口：移除「其他学校网页」与其网址输入框，导入页只剩沈阳化工大学、本地文件与 CSV 模板三项，不再引导填写任意教务系统地址。\n- 设置新增「主题颜色」：海蓝、青碧、苔绿、藤紫、赤陶、藕粉、靛青、琥珀八档强调色，浅色与深色各配一套 M3 角色值；主按钮、选中态、悬浮按钮、导航指示器与面板图标同步换色，课程方块保留各自的课程色。\n- 换色即时预览；取消设置会连同明暗模式一起回滚；选择写入备份，重启后恢复。\n- 修正课程编辑页色环与输入框错位：色环被旧样式的外边距顶高 5px、行高被撑到 58px，现在圆心与 56dp 输入框严格对齐。\n- 修正 CSV 模板「下载」按钮只有 36dp 高、低于 M3 最小触控尺寸的问题，提升到 44dp。\n- 修正切换主题时 View Transitions 被中止产生的未处理 promise 拒绝（控制台 Uncaught (in promise)）。\n\n手动下载（更新提示下载源失败时）：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.4.0.apk\n\nAPK SHA-256：1faf6aea7d269ad514a6804b07745f92fea23d544b328f12fa250db12c24c92e\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.3.1.apk",
-      "size": 1087627,
-      "digest": "sha256:5563353d96a608f9c2afac0ba3c9edcb112a1e9a94d7d1870a01ec6ca29da4e2",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.3.1/ClassGrid-v2.3.1.apk"
+      "name": "ClassGrid-v2.4.0.apk",
+      "size": 1090583,
+      "digest": "sha256:1faf6aea7d269ad514a6804b07745f92fea23d544b328f12fa250db12c24c92e",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.4.0/ClassGrid-v2.4.0.apk"
     }
   ]
 }

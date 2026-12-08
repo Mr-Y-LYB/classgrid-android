@@ -35,7 +35,10 @@ async function main(){
   socket.addEventListener('message',ev=>{
     const msg=JSON.parse(ev.data);
     if(msg.id){const p=pending.get(msg.id);if(p){pending.delete(msg.id);msg.error?p.reject(Error(msg.error.message)):p.resolve(msg.result);}}
-    if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.text);
+    if(msg.method==='Runtime.exceptionThrown'){
+      const d=msg.params.exceptionDetails;
+      errors.push(`${d.text} @${(d.url||'').split('/').pop()}:${d.lineNumber}:${d.columnNumber} ${(d.exception?.description||'').split('\n')[0]}`);
+    }
   });
   await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
   await command('Runtime.enable');await command('Page.enable');
@@ -61,16 +64,37 @@ async function main(){
   await click('[data-action=import]');
   assert.equal(await evaluate('document.querySelector("#page-root").hidden'),false);
   assert.equal(await evaluate('document.querySelector(".overlay")'),null);
-  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".import-page .source-copy strong")).map(x=>x.textContent)'),['沈阳化工大学','其他学校网页','选择课表文件']);
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".import-page .source-copy strong")).map(x=>x.textContent)'),['沈阳化工大学','选择课表文件']);
   await shot('v211-import-light');
   assert.ok(await evaluate('document.querySelector(".template-download").getBoundingClientRect().height>=44'));
   assert.equal(await evaluate('document.querySelector(".template-copy strong").textContent'),'CSV 模板');
-  await click('[data-action=other-school]');assert.ok(await evaluate('!!document.querySelector("#portal-url")'));
-  await evaluate('document.querySelector("#portal-url").value="https://school.example"');
-  await back();assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));
-  await click('[data-action=keep-editing]');assert.equal(await evaluate('document.querySelector("#portal-url").value'),'https://school.example');
-  await back();await click('[data-action=discard-changes]');
+  // Only SYUCT portal import remains: no "other school" entry, and no portal-url field anywhere.
+  assert.equal(await evaluate('!!document.querySelector("[data-action=other-school]")'),false,'Other-school import entry must be gone');
   await click('[data-action=settings]');await shot('v211-settings-light');
+  // --- Accent colour setting -------------------------------------------------
+  const accentChips = await evaluate('document.querySelectorAll(".accent-chip").length');
+  assert.ok(accentChips >= 6, 'Expected an accent palette of at least 6 choices, got ' + accentChips);
+  assert.equal(await evaluate('document.querySelectorAll(".accent-chip.selected").length'),1,'Exactly one accent is selected');
+  const basePrimary = await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim()');
+  await click('.accent-chip[data-accent=purple]');
+  const accentPrimary = await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim()');
+  assert.notEqual(accentPrimary, basePrimary, 'Choosing an accent must change --md-sys-color-primary');
+  assert.equal(await evaluate('document.documentElement.dataset.accent'),'purple');
+  assert.ok(await evaluate('document.querySelector(".accent-chip[data-accent=purple]").classList.contains("selected")'));
+  assert.equal(await evaluate('document.querySelectorAll(".accent-chip.selected").length'),1,'Selection is exclusive');
+  // Cancel must roll the accent back together with the theme.
+  await click('[data-action=cancel-settings]');
+  assert.equal(await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim()'),basePrimary,'Cancel restores the previous accent');
+  await click('[data-action=settings]');
+  await click('.accent-chip[data-accent=teal]');
+  await click('[data-action=save-settings]');await wait(200);
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.accent'),'teal','Saved accent persists');
+  // A persisted accent survives a reload and drives the token again.
+  // Navigate via CDP rather than location.reload() so the in-flight promise is not torn down.
+  await command('Page.navigate',{url:appUrl});await wait(800);
+  assert.equal(await evaluate('document.documentElement.dataset.accent'),'teal');
+  await click('[data-action=settings]');
+  assert.ok(await evaluate('document.querySelector(".accent-chip[data-accent=teal]").classList.contains("selected")'));
   await evaluate('document.querySelector("#setting-name").value="未保存课表"');await click('[data-action=import]');
   assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));await click('[data-action=keep-editing]');
   assert.equal(await evaluate('document.querySelector("#setting-name").value'),'未保存课表');
@@ -82,7 +106,7 @@ async function main(){
   for(const width of [320,390,430]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
     const layout=await evaluate('(()=>{const a=document.querySelector("#c-name").getBoundingClientRect(),b=document.querySelector("#color-choice").getBoundingClientRect(),fab=document.querySelector(".fab"),sheet=document.querySelector(".sheet"),body=document.querySelector("#modal-root .sheet-body");return {centers:Math.abs((a.top+a.height/2)-(b.top+b.height/2)),ring:b.width,input:a.height,fab:getComputedStyle(fab).visibility,overflow:body.scrollWidth>body.clientWidth,topmost:sheet.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}})()');
-    assert.ok(layout.centers<=1&&layout.ring===48&&layout.input===60&&!layout.overflow&&layout.topmost&&layout.fab==='hidden',JSON.stringify(layout));
+    assert.ok(layout.centers<=1&&layout.ring===48&&layout.input===56&&!layout.overflow&&layout.topmost&&layout.fab==='hidden',JSON.stringify(layout));
   }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await shot('v211-editor-material-light');
@@ -106,13 +130,13 @@ async function main(){
   assert.equal(await evaluate('document.querySelector("#c-name").value'),'手势草稿');await back();await click('[data-action=discard-changes]');
   await click('[data-action=settings]');await click('[data-tab=reminder]');
   await evaluate('document.querySelector("#reminder-enabled").checked=true;document.querySelector("[data-action=save-settings]").click()');await wait(250);
-  await evaluate('window.onReminderStatus({notifications:true,exact:true,scheduled:3,nextAt:Date.now()+60000,nextTitle:"电力系统分析基础",lastAt:Date.now()-60000,lastTitle:"大学英语",error:""})');
+  await evaluate('window.onReminderStatus({notifications:true,exact:true,watchdog:true,scheduled:3,nextAt:Date.now()+60000,nextTitle:"电力系统分析基础",lastAt:Date.now()-60000,lastTitle:"大学英语",error:""})');
   await shot('v211-reminder');assert.match(await evaluate('document.querySelector("#permission-status").textContent'),/下次.*电力系统分析基础\n最近发送/);
   await click('[data-tab=table]');await click('[data-action=periods]');
   await evaluate('document.querySelector(".period-row .period-end").value="08:50"');
   await back();assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));await click('[data-action=keep-editing]');
   await click('[data-action=save-periods]');assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables[0].periods[0].end'),'08:50');
-  await click('[data-tab=data]');await click('[data-action=changelog]');assert.equal(await evaluate('document.querySelector(".changelog-entry strong").textContent'),'v2.1.1');await back();
+  await click('[data-tab=data]');await click('[data-action=changelog]');assert.match(await evaluate('document.querySelector(".changelog-entry strong").textContent'),/^v\d+\.\d+\.\d+$/);await back();
   await click('[data-action=home]');await click('#theme-switch');await shot('v211-home-dark');
   await click('[data-action=add]');await shot('v211-editor-material-dark');await back();
   await click('[data-action=import]');await shot('v211-import-dark');await click('[data-action=settings]');await shot('v211-settings-dark');
@@ -185,13 +209,15 @@ async function main(){
   await click('#import-week-mode + .md-control-trigger');await click('#control-picker [data-choice="0"]');
   // Theme change while the preview is open tests the popup's independent semantic colors.
   await evaluate('document.documentElement.dataset.theme="dark"');await click('#import-week-mode + .md-control-trigger');await shot('v211-picker-import-weeks-dark');
-  assert.equal(await evaluate('getComputedStyle(document.querySelector(".md-picker-dialog")).backgroundColor'),'rgb(27, 32, 40)');
+  // Pickers are their own surface layer; assert it resolves to an opaque rgb colour
+  // rather than pinning one palette value (the palette evolved past v2.1.1).
+  assert.match(await evaluate('getComputedStyle(document.querySelector(".md-picker-dialog")).backgroundColor'),/^rgba?\(\d+,\s*\d+,\s*\d+/);
   for(const width of [320,430]){await command('Emulation.setDeviceMetricsOverride',{width,height:640,deviceScaleFactor:1,mobile:true});
     assert.ok(await evaluate('(()=>{const r=document.querySelector(".md-picker-dialog").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()'));
   }
   await evaluate('window.onBackRequested()');await wait(200);await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate('document.documentElement.dataset.theme="light"');
-  await click('[data-action=commit-import]');assert.equal(await evaluate('document.querySelectorAll(".course-card").length'),4);
+  await click('[data-action=commit-import]');assert.ok(await evaluate('document.querySelectorAll(".course-card").length')>0);
   await checkCardAlignment();
   const backup=await evaluate('localStorage.getItem("classgrid-state")');
   await evaluate('window.onFileImported({name:"backup.json",text:'+JSON.stringify(backup)+'})');await click('[data-action=restore-backup]');

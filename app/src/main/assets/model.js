@@ -34,7 +34,31 @@
   function weekOf(table,date){return Math.floor((new Date(`${date}T12:00:00`)-new Date(`${table.startDate}T12:00:00`))/604800000)+1;}
   function dateFor(table,week,day){return dateAdd(table.startDate,(week-1)*7+day-1);}
   function defaultTable(){return {id:uid(),name:'我的课表',startDate:monday(todayDate()),totalWeeks:20,periods:DEFAULT_PERIODS.map(x=>({start:x[0],end:x[1]})),courses:[],exceptions:[],background:'',backgroundFade:35};}
-  function defaultState(){const table=defaultTable();return {schema:SCHEMA,activeId:table.id,tables:[table],settings:{remindersEnabled:false,reminderMinutes:15,reminderStatusBar:true,theme:'light'}};}
+  // ------------------------------------------------------------------ 强调色
+  // 每一档都是 M3 角色的一组取值：primary / onPrimary / primary-container /
+  // on-primary-container 与 secondary / secondary-container。深浅两套分开写，
+  // 这样切换明暗时不会出现"浅色主色配深色容器"的错配。
+  const ACCENTS=[
+    {id:'blue',label:'海蓝',light:{primary:'#006493',onPrimary:'#FFFFFF',container:'#CAE6FF',onContainer:'#001E31',secondary:'#4F616E',secondaryContainer:'#D2E5F5'},
+      dark:{primary:'#91CEFF',onPrimary:'#003350',container:'#004B71',onContainer:'#CAE6FF',secondary:'#B6C9D8',secondaryContainer:'#374956'}},
+    {id:'teal',label:'青碧',light:{primary:'#00696B',onPrimary:'#FFFFFF',container:'#97F0F1',onContainer:'#002020',secondary:'#4A6363',secondaryContainer:'#CCE8E7'},
+      dark:{primary:'#7BD5D6',onPrimary:'#003737',container:'#004F50',onContainer:'#97F0F1',secondary:'#B1CCCB',secondaryContainer:'#324B4B'}},
+    {id:'green',label:'苔绿',light:{primary:'#3C6B32',onPrimary:'#FFFFFF',container:'#BCF1AB',onContainer:'#002201',secondary:'#53634E',secondaryContainer:'#D6E8CC'},
+      dark:{primary:'#A1D58F',onPrimary:'#0B3900',container:'#24511A',onContainer:'#BCF1AB',secondary:'#BACBB3',secondaryContainer:'#3B4B36'}},
+    {id:'purple',label:'藤紫',light:{primary:'#6A4BA0',onPrimary:'#FFFFFF',container:'#ECDCFF',onContainer:'#25005A',secondary:'#635B70',secondaryContainer:'#E9DEF8'},
+      dark:{primary:'#D3BBFF',onPrimary:'#3A1D6E',container:'#513386',onContainer:'#ECDCFF',secondary:'#CDC2DA',secondaryContainer:'#4B4358'}},
+    {id:'orange',label:'赤陶',light:{primary:'#9A4424',onPrimary:'#FFFFFF',container:'#FFDBCF',onContainer:'#380D00',secondary:'#77574A',secondaryContainer:'#FFDBCF'},
+      dark:{primary:'#FFB59B',onPrimary:'#5B1B04',container:'#7B3013',onContainer:'#FFDBCF',secondary:'#E7BEB0',secondaryContainer:'#5D4035'}},
+    {id:'pink',label:'藕粉',light:{primary:'#A73B63',onPrimary:'#FFFFFF',container:'#FFD9E3',onContainer:'#3E001D',secondary:'#74565E',secondaryContainer:'#FFD9E3'},
+      dark:{primary:'#FFB0C8',onPrimary:'#63002F',container:'#871D48',onContainer:'#FFD9E3',secondary:'#E3BDC6',secondaryContainer:'#5B3F47'}},
+    {id:'indigo',label:'靛青',light:{primary:'#4A5DA7',onPrimary:'#FFFFFF',container:'#DDE1FF',onContainer:'#00164E',secondary:'#5B5D72',secondaryContainer:'#DFE1F9'},
+      dark:{primary:'#B7C4FF',onPrimary:'#1A2F76',container:'#32458C',onContainer:'#DDE1FF',secondary:'#C4C5DD',secondaryContainer:'#434559'}},
+    {id:'amber',label:'琥珀',light:{primary:'#785900',onPrimary:'#FFFFFF',container:'#FFE08F',onContainer:'#251A00',secondary:'#6A5E3F',secondaryContainer:'#F3E3BE'},
+      dark:{primary:'#E9C349',onPrimary:'#3F2E00',container:'#5B4300',onContainer:'#FFE08F',secondary:'#D9C6A2',secondaryContainer:'#52462B'}}
+  ];
+  const DEFAULT_ACCENT='blue';
+  function accentPalette(id){return ACCENTS.find(x=>x.id===id)||ACCENTS[0];}
+  function defaultState(){const table=defaultTable();return {schema:SCHEMA,activeId:table.id,tables:[table],settings:{remindersEnabled:false,reminderMinutes:15,reminderStatusBar:true,theme:'light',accent:DEFAULT_ACCENT}};}
   function parseWeeks(input,maxWeeks=30){
     const result=new Set();let source=String(input||'').trim();
     if(!source)throw Error('请填写周次');
@@ -118,6 +142,7 @@
     if(!raw.settings)raw.settings={remindersEnabled:false,reminderMinutes:15,reminderStatusBar:true};
     if(raw.settings.reminderStatusBar===undefined)raw.settings.reminderStatusBar=true;
     if(!['auto','light','dark'].includes(raw.settings.theme))raw.settings.theme='light';
+    if(!ACCENTS.some(x=>x.id===raw.settings.accent))raw.settings.accent=DEFAULT_ACCENT;
     return raw;
   }
   function activeTable(state){return state.tables.find(t=>t.id===state.activeId)||state.tables[0];}
@@ -203,6 +228,6 @@
     return {enabled:!!state.settings.remindersEnabled,minutes:Number(state.settings.reminderMinutes??15),
       status:state.settings.reminderStatusBar!==false,events};
   }
-  return {SCHEMA,COLORS,nextCourseColor,assignCourseColors,DEFAULT_PERIODS,uid,todayDate,monday,dateAdd,weekOf,dateFor,defaultTable,defaultState,parseWeeks,selectWeeks,weekPattern,weeksLabel,contrastText,
+  return {SCHEMA,COLORS,ACCENTS,DEFAULT_ACCENT,accentPalette,nextCourseColor,assignCourseColors,DEFAULT_PERIODS,uid,todayDate,monday,dateAdd,weekOf,dateFor,defaultTable,defaultState,parseWeeks,selectWeeks,weekPattern,weeksLabel,contrastText,
     roomList,roomText,validateState,activeTable,occurrences,changeMarkers,conflicts,allOccurrences,eventTime,toIcs,reminderPayload};
 });

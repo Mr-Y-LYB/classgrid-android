@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.4.0",
-  "body": "# ClassGrid v2.4.0\n\n## v2.4.0 · 2026-12-08\n\n- 导入课表只保留「沈阳化工大学」一个教务入口：移除「其他学校网页」与其网址输入框，导入页只剩沈阳化工大学、本地文件与 CSV 模板三项，不再引导填写任意教务系统地址。\n- 设置新增「主题颜色」：海蓝、青碧、苔绿、藤紫、赤陶、藕粉、靛青、琥珀八档强调色，浅色与深色各配一套 M3 角色值；主按钮、选中态、悬浮按钮、导航指示器与面板图标同步换色，课程方块保留各自的课程色。\n- 换色即时预览；取消设置会连同明暗模式一起回滚；选择写入备份，重启后恢复。\n- 修正课程编辑页色环与输入框错位：色环被旧样式的外边距顶高 5px、行高被撑到 58px，现在圆心与 56dp 输入框严格对齐。\n- 修正 CSV 模板「下载」按钮只有 36dp 高、低于 M3 最小触控尺寸的问题，提升到 44dp。\n- 修正切换主题时 View Transitions 被中止产生的未处理 promise 拒绝（控制台 Uncaught (in promise)）。\n- 修复「更新服务暂不可用（HTTP 404）」：仓库此前为私有，而更新检查走 jsDelivr / raw / 未认证 API 等公开通道，对私有仓库一律 404。仓库已转为公开，五个镜像均恢复 200。\n- 更新检查改为并发询问五个镜像：实测 cdn.jsdelivr.net 会整轮超时，串行时一个慢源就把首次检查拖到 7-9 秒；并发后取最先到达的最高版本，稳定在 3 秒内，且不会因慢源误报失败。\n\n手动下载（更新提示下载源失败时）：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.4.0.apk\n\nAPK SHA-256：24fcaa4d1f3f895f870381c7ac262eb2b38ecacc8da98e987a65213a9483cb6f\n",
+  "tag_name": "v2.4.1",
+  "body": "# ClassGrid v2.4.1\n\n## v2.4.1 · 2026-12-08\n\n- 修复「更新服务暂不可用（HTTP 404）」：仓库此前为私有，而更新检查走 jsDelivr、raw 与未认证 GitHub API 等无凭据公开通道，对私有仓库一律返回 404，五个源同时失败。仓库已转为公开，各镜像与 Release 资产均已恢复可访问。\n- 更新检查改为并发询问五个镜像：实测 cdn.jsdelivr.net 会整轮超时（每次约 10 秒），而其余四个源都在 1.5 秒内返回；原先串行会让一次检查拖到 8.5 秒且随时可能直接报错。现在第一个源成功后最多再等 2.5 秒收齐更高版本，整体上限 9 秒，实测稳定在 3 秒内。\n- 抽取 pickHighest() 并新增离线测试，覆盖版本号比较、乱序取最高、空源跳过与全源失败四种情况；全源失败时会明确报错，不会误显示「已是最新」。\n\n手动下载（更新提示下载源失败时）：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.4.1.apk\n\nAPK SHA-256：b1eb549164d8db7d919135bafaf5f2b07e0cf024aa152c9f411c714606891f19\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.4.0.apk",
-      "size": 1091343,
-      "digest": "sha256:24fcaa4d1f3f895f870381c7ac262eb2b38ecacc8da98e987a65213a9483cb6f",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.4.0/ClassGrid-v2.4.0.apk"
+      "name": "ClassGrid-v2.4.1.apk",
+      "size": 1091627,
+      "digest": "sha256:b1eb549164d8db7d919135bafaf5f2b07e0cf024aa152c9f411c714606891f19",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.4.1/ClassGrid-v2.4.1.apk"
     }
   ]
 }

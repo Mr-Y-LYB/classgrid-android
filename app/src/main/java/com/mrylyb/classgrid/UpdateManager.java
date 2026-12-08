@@ -258,9 +258,12 @@ final class UpdateManager {
      * 各镜像对 @main 的缓存节奏不一样（实测同一个版本，cdn.jsdelivr.net 已是新版，
      * gcore / testingcf 还停在上一版）。所以不能「取第一个成功的清单」——那样会被
      * 旧缓存挡住，表现为「明明发了新版却提示已是最新」。这里把所有源都问一遍，取版本号最大的。
+     *
+     * 并发而不是串行：实测同一网络下 cdn.jsdelivr.net 会整轮超时（每轮 10 秒），
+     * 而其余四个镜像都在 1.5 秒内返回。串行时一个慢源就把首次检查拖到 7-9 秒，
+     * 用户看到的就是「转圈很久然后报错」。并发后取最先到达的最高版本即可。
      */
     private JSONObject loadRelease() throws Exception {
-        String firstError = "";
         String stamp = "?t=" + (System.currentTimeMillis() / 3600000);
         String[] feeds = {
             CDN_FEED + stamp,
@@ -269,32 +272,76 @@ final class UpdateManager {
             RAW_FEED,
             API
         };
-        JSONObject best = null;
-        int bestVersion = -1;
-        int current = versionCode(currentVersion());
-        for (String feed : feeds) {
-            for (int attempt = 0; attempt < (feed.startsWith(API) ? 2 : 1); attempt++) {
+        final int count = feeds.length;
+        final JSONObject[] results = new JSONObject[count];
+        final String[] errors = new String[count];
+        final Thread[] threads = new Thread[count];
+        final java.util.concurrent.CountDownLatch done =
+            new java.util.concurrent.CountDownLatch(count);
+        // 只要有一个源回来了，就只再等这么久收其它源；拿不到就当它们超时。
+        final java.util.concurrent.CountDownLatch anySuccess =
+            new java.util.concurrent.CountDownLatch(1);
+
+        for (int i = 0; i < count; i++) {
+            final int slot = i;
+            final String feed = feeds[i];
+            Thread thread = new Thread(() -> {
                 try {
                     JSONObject release = new JSONObject(readJson(feed));
                     if (!release.has("tag_name") || release.optJSONArray("assets") == null)
                         throw new IllegalStateException("版本信息格式无效");
-                    int version = versionCode(release.optString("tag_name", "").replaceFirst("^[vV]", ""));
-                    if (version > bestVersion) { bestVersion = version; best = release; }
-                    break;
+                    synchronized (results) { results[slot] = release; }
+                    anySuccess.countDown();
                 } catch (Exception e) {
-                    if (firstError.isEmpty()) firstError = e.getMessage() == null ? "连接失败" : e.getMessage();
-                    if (attempt == 0 && feed.startsWith(API))
-                        try { Thread.sleep(500); } catch (InterruptedException interrupted) {
-                            Thread.currentThread().interrupt();
-                            throw interrupted;
-                        }
+                    synchronized (results) {
+                        errors[slot] = e.getMessage() == null ? "连接失败" : e.getMessage();
+                    }
+                } finally {
+                    done.countDown();
                 }
-            }
-            // 已经拿到比本机新的版本，够用了，不必再等剩下更慢的源。
-            if (bestVersion > current) break;
+            }, "classgrid-update-" + i);
+            thread.setDaemon(true);
+            threads[i] = thread;
+            thread.start();
         }
+
+        // 第一个成功的源到达后，再给其余源 2.5 秒宽限（用于取到更高版本号）；
+        // 全都没回来时最多等 9 秒。这样既不会因慢源拖很久，也不会漏掉更新版。
+        boolean anyOk = anySuccess.await(9, java.util.concurrent.TimeUnit.SECONDS);
+        if (anyOk) done.await(2500, java.util.concurrent.TimeUnit.MILLISECONDS);
+
+        JSONObject best = null;
+        String firstError = "";
+        synchronized (results) {
+            best = pickHighest(results);
+            for (int i = 0; i < count; i++) {
+                if (results[i] == null && errors[i] != null) { firstError = errors[i]; break; }
+            }
+        }
+        // 还卡着的连接没有价值了，直接打断，避免后台线程继续占着网络。
+        for (Thread thread : threads) {
+            if (thread != null && thread.isAlive()) thread.interrupt();
+        }
+
         if (best != null) return best;
+        if (firstError.isEmpty()) firstError = "连接失败";
         throw new IllegalStateException("更新服务暂不可用（" + firstError + "）");
+    }
+
+    /**
+     * 在已拿到的若干清单里挑 tag 版本号最高的一个；空数组或无有效条目返回 null。
+     * 单独抽出来是为了能离线测试「多个镜像返回不同版本时取哪个」这条规则。
+     */
+    static JSONObject pickHighest(JSONObject[] releases) {
+        if (releases == null) return null;
+        JSONObject best = null;
+        int bestVersion = -1;
+        for (JSONObject release : releases) {
+            if (release == null) continue;
+            int version = versionCode(release.optString("tag_name", "").replaceFirst("^[vV]", ""));
+            if (version > bestVersion) { bestVersion = version; best = release; }
+        }
+        return best;
     }
 
     /** 2.3.1 → 20301，用于比较清单版本高低。 */

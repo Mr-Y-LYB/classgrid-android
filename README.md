@@ -5,7 +5,7 @@
 ## 使用
 
 - 在“课表”切换或新建课表，设置开学日期、周数和 JPG 背景。
-- 点击课表左上角的太阳／月亮图标切换白天和夜间模式。
+- 点击课表右上角的太阳／月亮图标切换白天和夜间模式。
 - 底部导航为“课表｜导入｜设置”。点击课表右下角“＋”添加课程，每个时段可分别填写教室，选择全部周数、单周、双周或自选周次。在“导入”选择 CSV、XLSX 或教务网页，核对预览、调整导入周次后保存。
 - 点击课程可编辑、调课或停课。弹层可下滑、点击遮罩或按系统返回退出；未保存内容退出前会询问确认。
 - 在“设置”的课表、提醒、数据与应用分区中修改节次时间、开启提醒、导出或恢复 JSON 备份，以及导出 ICS 日历。
@@ -25,7 +25,7 @@ CSV/XLSX 表头：`课程,教师,教室,星期,开始节,结束节,周次`。周
 国内直连 GitHub 时快时慢，应用内更新已按实测速度排序走 CDN 镜像（gcore → testingcf → jsDelivr → raw → GitHub）。仍失败时用浏览器打开下面这条直链，下载后手动安装，装好即是最新版：
 
 ```text
-https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.4.1.apk
+https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.5.0.apk
 ```
 
 把文件名换成对应版本即可（`downloads/` 目录里放着每个版本的 APK）。v1.x / v2.1.x 的老版本只有 raw、jsDelivr、GitHub 三个老下载路径，升级到最新版建议就用这条链接手动装一次，之后的更新会走新版的多镜像顺序。

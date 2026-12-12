@@ -69,9 +69,9 @@ async function main(){
   assert.match(activity,/NotificationSettings|AppNotificationSettings/);pass('Granted notification button opens Android notification settings');
   a('shell','input','keyevent','4');await wait(500);
   const now=Number(a('shell','date','+%s'))*1000,state=stateFor(now);
-  await replaceState(state);
-  // Explicit save uses the same JS model -> native persistence -> AlarmManager path as the user.
-  await js('document.querySelector("[data-action=settings]").click();document.querySelector("[data-tab=reminder]").click();document.querySelector("[data-action=save-settings]").click()');
+  await replaceState({...state,settings:{...state.settings,reminderMinutes:2}});
+  // The settings change persists immediately and reschedules the alarms.
+  await js('document.querySelector("[data-action=settings]").click();document.querySelector("[data-tab=reminder]").click();const input=document.querySelector("#reminder-minutes");input.value="1";input.dispatchEvent(new Event("change",{bubbles:true}))');
   await wait(500);
   fs.writeFileSync(path.join(out,'state.json'),JSON.stringify(state,null,2));
   const payload=JSON.parse(a('shell','run-as',pkg,'cat','files/reminders.json'));
@@ -113,7 +113,7 @@ async function main(){
   await js('document.querySelector("[data-action=settings]").click();document.querySelector("[data-tab=reminder]").click()');await wait(300);
   assert.match(await js('document.querySelector("#permission-status").textContent'),/最近发送/);
   const screenshot=await command('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,'actual-reminder-status.png'),Buffer.from(screenshot.data,'base64'));
-  await js('document.querySelector("[data-action=save-settings]").click()');await wait(1600);
+  await js('const input=document.querySelector("#reminder-minutes");input.value="2";input.dispatchEvent(new Event("change",{bubbles:true}))');await wait(1600);
   const after=a('shell','run-as',pkg,'cat','shared_prefs/alarms.xml');
   assert.equal(after.match(/name="lastAt" value="(\d+)"/)[1],before.match(/name="lastAt" value="(\d+)"/)[1]);
   pass('Saving and reopening do not resend already delivered courses');

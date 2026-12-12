@@ -5,14 +5,17 @@ const assert=require('node:assert/strict');
 const edge='C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const root=path.resolve(__dirname,'..');
 const profile=path.join(root,'build',`browser-profile-${process.pid}-${Date.now()}`);
-const browser=spawn(edge,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+const browser=spawn(edge,['--headless=new','--disable-gpu','--disable-extensions','--disable-sync','--no-first-run','--no-default-browser-check',
   '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let socket,id=0,pending=new Map(),errors=[];
 async function command(method,params={}){const key=++id;socket.send(JSON.stringify({id:key,method,params}));return new Promise((resolve,reject)=>pending.set(key,{resolve,reject}));}
 async function evaluate(expression,settle=true){
   // User actions wait for a dismissing sheet; dedicated rapid-tap tests bypass this.
-  if(settle&&expression.includes('.click()'))await command('Runtime.evaluate',{expression:'new Promise(resolve=>{if(document.querySelector(".overlay.closing"))setTimeout(resolve,220);else resolve()})',awaitPromise:true});
+  if(settle&&expression.includes('.click()'))await command('Runtime.evaluate',{
+    expression:'new Promise(resolve=>{if(document.querySelector(".overlay.closing"))setTimeout(resolve,240);else resolve()})',
+    awaitPromise:true
+  });
   const r=await command('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
   if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
 async function checkCardAlignment(){
@@ -30,7 +33,7 @@ async function main(){
   }
   if(!port)throw Error('Edge CDP did not start');
   const pages=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const page=pages.find(x=>x.type==='page');if(!page)throw Error('No page');
+  const page=pages.find(x=>x.type==='page'&&x.url==='about:blank');if(!page)throw Error('No blank test page');
   socket=new WebSocket(page.webSocketDebuggerUrl);
   socket.addEventListener('message',ev=>{
     const msg=JSON.parse(ev.data);
@@ -41,28 +44,277 @@ async function main(){
     }
   });
   await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
-  await command('Runtime.enable');await command('Page.enable');
+  await command('Runtime.enable');await command('Page.enable');await command('Page.bringToFront');
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
 
+  await command('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const BrowserDate=Date;
+    const fixtureTime=new BrowserDate(2026,11,8,8,20).getTime();
+    window.Date=class extends BrowserDate{
+      constructor(...args){super(...(args.length?args:[fixtureTime]));}
+      static now(){return fixtureTime;}
+    };`});
   const appUrl='file:///'+path.join(root,'app/src/main/assets/index.html').replace(/\\/g,'/');
   const M=require('../app/src/main/assets/model.js'),I=require('../app/src/main/assets/import.js');
   fs.mkdirSync(path.join(root,'dist'),{recursive:true});
-  const click=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);await wait(230);};
+  const click=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);await wait(selector==='#theme-switch'?520:230);};
   const back=async()=>{await evaluate('window.onBackRequested()');await wait(230);};
   const shot=async name=>{await wait(250);fs.writeFileSync(path.join(root,'dist',name+'.png'),Buffer.from((await command('Page.captureScreenshot',{format:'png'})).data,'base64'));};
   await command('Page.navigate',{url:appUrl});await wait(700);
-  const state=M.defaultState(),t=state.tables[0];t.name='大三上课表';t.startDate=M.monday(M.todayDate());
-  t.courses=[['习近平新时代中国特色社会主义思想概论','通明楼234',1,3,'#5269ab'],['电力系统分析基础','应星楼403',2,1,'#287c88'],['现代控制理论','通明楼132',4,3,'#8b67a2'],['电机拖动基础','应星楼106',5,7,'#b76f4b']].map(([name,room,day,start,color],i)=>({id:'sample-'+i,name,room,teacher:'教师',color,sessions:[{id:'s-'+i,day,start,end:start+1,weeks:i===1?[1,3,5,7,9,11]:Array.from({length:16},(_,j)=>j+1),room}]}));
+  const state=M.defaultState(),t=state.tables[0];t.name='大三上课表';t.startDate='2026-12-07';
+  t.courses=[['习近平新时代中国特色社会主义思想概论','通明楼234',1,3,'#5269ab'],['电力系统分析基础','应星楼403',2,1,'#287c88'],['现代控制理论','通明楼132',4,3,'#8b67a2'],['电机拖动基础','应星楼106',5,7,'#b76f4b'],['工程实训','工程中心',3,9,'#467e64']].map(([name,room,day,start,color],i)=>({id:'sample-'+i,name,room,teacher:i===1?'李老师':'',color,sessions:[{id:'s-'+i,day,start,end:start+1,weeks:i===1?[1,3,5,7,9,11]:Array.from({length:16},(_,j)=>j+1),room,...(i===1?{rooms:[room,'应星楼405']}:{} )}]}));
   await evaluate('localStorage.setItem("classgrid-state",'+JSON.stringify(JSON.stringify(state))+');location.reload()');await wait(500);
   assert.equal(await evaluate('document.querySelectorAll(".bottom .navbtn").length'),3);
   assert.equal(await evaluate('document.querySelectorAll(".sheet-close").length'),0);
   assert.equal(await evaluate('document.querySelectorAll(".fab").length'),1);
-  await checkCardAlignment();await shot('v211-home-light');
+  await checkCardAlignment();
+  assert.equal(await evaluate('document.querySelector(".now-line").hidden'),false);
+  assert.equal(await evaluate('document.querySelector(".current-course").dataset.day'),'2');
+  const lineTop=await evaluate('parseFloat(document.querySelector(".now-line").style.top)');
+  assert.equal(lineTop,32,'08:20 is 20 of 45 minutes into the 72px first slot');
+  await shot('v211-home-light');
+  const readNav=()=>evaluate(`(()=>{
+    const nav=document.querySelector('.bottom'),css=getComputedStyle(nav);
+    const pill=document.querySelector('.nav-indicator');
+    const active=nav.querySelector('[aria-current=page]');
+    const view=document.querySelector('.main-page:not([hidden]) .page-body,.home-content:not([hidden])');
+    return {filter:css.backdropFilter,surface:css.backgroundColor,tab:active.dataset.action,
+      slide:getComputedStyle(pill).transitionDuration,fade:getComputedStyle(view).animationDuration,
+      top:nav.getBoundingClientRect().top};
+  })()`);
+  const nav=await readNav();
+  assert.match(nav.filter,/blur\(10px\)/);
+  assert.equal(nav.slide,'0.18s');
+  assert.equal(nav.fade,'0.12s');
+  const behind=await evaluate(`(()=>{
+    const bar=document.querySelector('.bottom').getBoundingClientRect();
+    return document.querySelector('.grid-scroll').getBoundingClientRect().bottom>bar.top&&
+      [...document.querySelectorAll('.course-card')].some(card=>card.getBoundingClientRect().bottom>bar.top);
+  })()`);
+  assert.equal(behind,true,'Timetable content can scroll behind the glass');
+  await shot('m3-glass-home-light');
+
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'},{name:'prefers-reduced-transparency',value:'reduce'}]});
+  const solid=await readNav();
+  assert.equal(solid.filter,'none');
+  assert.notEqual(solid.surface,nav.surface);
+  assert.equal(solid.top,nav.top);
+  await shot('m3-solid-home-light');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+
+  // A second destination selected mid-slide takes over without restarting from the first tab.
+  await evaluate('document.querySelector(".bottom [data-action=import]").click()');
+  assert.equal((await readNav()).tab,'import');
+  await evaluate('document.querySelector(".bottom [data-action=settings]").click()');
+  assert.equal((await readNav()).tab,'settings');
+  await wait(205);
+  assert.ok(await evaluate(`(()=>{
+    const a=document.querySelector('.nav-indicator').getBoundingClientRect();
+    const b=document.querySelector('.navbtn.selected .nav-icon-wrap').getBoundingClientRect();
+    return Math.abs(a.left-b.left)<1;
+  })()`));
+  await click('[data-action=home]');
+  const lastRow=await evaluate(`(()=>{
+    const area=document.querySelector('.grid-scroll');
+    area.scrollTop=area.scrollHeight;
+    const end=[...document.querySelectorAll('.slot')].at(-1).getBoundingClientRect().bottom;
+    const top=document.querySelector('.bottom').getBoundingClientRect().top;
+    area.scrollTop=0;
+    return {end,top};
+  })()`);
+  assert.ok(lastRow.end<=lastRow.top,JSON.stringify(lastRow));
+  const lightCard=await evaluate('getComputedStyle(document.querySelector(".course-card")).backgroundColor');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+  await click('[data-action=settings]');
+  await click('input[name=appearance][value=auto]');
+  await click('[data-action=home]');
+  assert.equal(await evaluate('document.documentElement.dataset.theme'),'dark');
+  assert.notEqual(await evaluate('getComputedStyle(document.querySelector(".course-card")).backgroundColor'),lightCard,'Auto theme repaints course cards');
+  await shot('v211-home-dark');
+  await shot('m3-glass-home-dark');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+  await wait(250);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".course-card")).backgroundColor'),lightCard);
+
+  // Capture and inspect the real View Transition at the same point in both directions.
+  async function captureReveal(theme,point,anchor){
+    const reveal=await evaluate(`new Promise(resolve=>{
+      const deadline=performance.now()+800;
+      function inspect(){
+        const animation=document.getAnimations().find(a=>a.animationName==='themeReveal');
+        if(!animation){if(performance.now()<deadline)requestAnimationFrame(inspect);else resolve(null);return;}
+        window.testReveal=animation;
+        animation.pause();
+        animation.currentTime=120;
+        requestAnimationFrame(()=>{
+          const root=document.documentElement,style=getComputedStyle(root);
+          const incoming=getComputedStyle(root,'::view-transition-new(root)');
+          const outgoing=getComputedStyle(root,'::view-transition-old(root)');
+          const anchor=document.querySelector('.course-card').getBoundingClientRect();
+          resolve({theme:root.dataset.theme,x:parseFloat(style.getPropertyValue('--theme-x')),
+            y:parseFloat(style.getPropertyValue('--theme-y')),radius:parseFloat(style.getPropertyValue('--theme-radius')),
+            width:innerWidth,height:innerHeight,scroll:root.scrollWidth,anchor:[anchor.x,anchor.y],
+            duration:incoming.animationDuration,easing:incoming.animationTimingFunction,clip:incoming.clipPath,
+            newZ:Number(incoming.zIndex),oldZ:Number(outgoing.zIndex),oldAnimation:outgoing.animationName,
+            blend:[incoming.mixBlendMode,outgoing.mixBlendMode],
+            move:[incoming.transform,outgoing.transform]});
+        });
+      }
+      inspect();
+    })`);
+    assert.ok(reveal,'Expected a circular View Transition');
+    assert.equal(reveal.theme,theme);
+    assert.ok(Math.abs(reveal.x-point.x)<1&&Math.abs(reveal.y-point.y)<1,JSON.stringify(reveal));
+    const farthest=Math.max(...[[0,0],[reveal.width,0],[0,reveal.height],[reveal.width,reveal.height]]
+      .map(([x,y])=>Math.hypot(x-reveal.x,y-reveal.y)));
+    assert.ok(Math.abs(reveal.radius-farthest)<.01);
+    assert.equal(reveal.duration,'0.4s');
+    assert.equal(reveal.easing,'ease-out');
+    assert.match(reveal.clip,/^circle\(/);
+    assert.ok(reveal.newZ>reveal.oldZ);
+    assert.equal(reveal.oldAnimation,'none');
+    assert.deepEqual(reveal.blend,['normal','normal']);
+    assert.deepEqual(reveal.move,['none','none']);
+    assert.deepEqual(reveal.anchor,anchor);
+    assert.ok(reveal.scroll<=reveal.width);
+    await shot('m3-reveal-to-'+theme);
+  }
+  const themeStatus=()=>evaluate(`(()=>{
+    const root=document.documentElement;
+    return {theme:root.dataset.theme,persisted:JSON.parse(localStorage.getItem('classgrid-state')).settings.theme,
+      active:root.classList.contains('theme-reveal'),radius:root.style.getPropertyValue('--theme-radius'),
+      button:document.querySelector('#theme-switch').getAttribute('aria-label')};
+  })()`);
+  const finishReveal=async()=>{
+    await evaluate('window.testReveal.finish()');
+    await wait(140);
+    const status=await themeStatus();
+    assert.equal(status.active,false);
+    assert.equal(status.radius,'');
+    assert.equal(status.persisted,status.theme);
+    assert.equal(status.button,status.theme==='dark'?'切换到白天模式':'切换到夜间模式');
+  };
+  const buttonRect=()=>evaluate('document.querySelector("#theme-switch").getBoundingClientRect().toJSON()');
+  const anchorAt=()=>evaluate('(()=>{const card=document.querySelector(".course-card").getBoundingClientRect();return [card.x,card.y]})()');
+  await command('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:true});
+  await wait(140);
+  const rect=await buttonRect(),clickPoint={x:rect.left+11,y:rect.top+10};
+  let anchor=await anchorAt();
+  await command('Input.dispatchMouseEvent',{type:'mousePressed',...clickPoint,button:'left',clickCount:1});
+  await command('Input.dispatchMouseEvent',{type:'mouseReleased',...clickPoint,button:'left',clickCount:1});
+  await captureReveal('dark',clickPoint,anchor);
+  await evaluate('document.querySelector("#theme-switch").click();document.querySelector("#theme-switch").click()');
+  assert.equal((await themeStatus()).persisted,'dark','Repeated clicks must not change the active transition');
+  await finishReveal();
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await wait(140);
+  const keyboardRect=await buttonRect(),keyboardPoint={x:keyboardRect.x+keyboardRect.width/2,y:keyboardRect.y+keyboardRect.height/2};
+  anchor=await anchorAt();
+  assert.equal(await evaluate('document.querySelector("#theme-switch").focus();document.activeElement.id'),'theme-switch');
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',text:' ',windowsVirtualKeyCode:32});
+  await command('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+  await captureReveal('light',keyboardPoint,anchor);
+  await finishReveal();
+  await evaluate('document.querySelector("#theme-switch").blur()');
+
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  assert.equal(await evaluate('document.querySelector("#theme-switch").click();document.documentElement.dataset.theme'),'dark');
+  assert.equal((await themeStatus()).active,false);
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+  assert.equal(await evaluate(`(()=>{
+    Object.defineProperty(document,'startViewTransition',{value:undefined,configurable:true});
+    document.querySelector('#theme-switch').click();
+    delete document.startViewTransition;
+    return document.documentElement.dataset.theme;
+  })()`),'light');
+  assert.equal((await themeStatus()).active,false);
+  assert.equal(await evaluate(`(()=>{
+    Object.defineProperty(document,'startViewTransition',{value:()=>{throw Error('Test failure');},configurable:true});
+    document.querySelector('#theme-switch').click();
+    delete document.startViewTransition;
+    return document.documentElement.dataset.theme;
+  })()`),'dark');
+  assert.equal((await themeStatus()).radius,'');
+  await evaluate(`(()=>{
+    const start=document.startViewTransition.bind(document);
+    Object.defineProperty(document,'startViewTransition',{value:update=>{
+      const transition=start(update);
+      transition.skipTransition();
+      return transition;
+    },configurable:true});
+    document.querySelector('#theme-switch').click();
+    delete document.startViewTransition;
+  })()`);
+  await wait(180);
+  assert.deepEqual(await themeStatus(),{theme:'light',persisted:'light',active:false,radius:'',button:'切换到夜间模式'});
+  await click('[data-action=next]');
+  assert.equal(await evaluate('document.querySelector(".now-line").hidden'),true);
+  await click('[data-action=today]');
+  assert.equal(await evaluate('document.querySelector(".now-line").hidden'),false);
   await click('.course-card:has(.week-badge)');
   assert.match(await evaluate('document.querySelector("#modal-root .muted").textContent'),/第 1、3、5、7、9、11 周/);
-  await shot('v211-course-detail');await back();
+  assert.match(await evaluate('document.querySelector(".event-meta").textContent'),/08:00–09:40[\s\S]*应星楼403[\s\S]*应星楼405[\s\S]*李老师/);
+  assert.equal(await evaluate('document.querySelector(".event-edit").getAttribute("aria-label")'),'编辑整门课');
+  await shot('v211-course-detail');
+  const drawer=()=>evaluate(`(()=>{
+    const sheet=document.querySelector('.overlay .sheet');
+    const transform=getComputedStyle(sheet).transform;
+    return {top:sheet.getBoundingClientRect().top,y:transform==='none'?0:new DOMMatrixReadOnly(transform).m42,
+      opacity:Number(getComputedStyle(document.querySelector('.sheet-scrim')).opacity)};
+  })()`);
+  const shown=await drawer();
+  const grip=await evaluate(`(()=>{
+    const rect=document.querySelector('.sheet-head').getBoundingClientRect();
+    return {x:rect.left+110,y:rect.top+15};
+  })()`);
+  const move=(dy,timestamp)=>command('Input.dispatchMouseEvent',{type:'mouseMoved',x:grip.x,y:grip.y+dy,button:'left',buttons:1,timestamp});
+  const press=timestamp=>command('Input.dispatchMouseEvent',{type:'mousePressed',...grip,button:'left',clickCount:1,timestamp});
+  const release=(dy,timestamp)=>command('Input.dispatchMouseEvent',{type:'mouseReleased',x:grip.x,y:grip.y+dy,button:'left',clickCount:1,timestamp});
+  await press();
+  await move(48);
+  const pulled=await drawer();
+  assert.ok(Math.abs(pulled.top-shown.top-48)<1&&pulled.opacity<shown.opacity,JSON.stringify(pulled));
+  await shot('m3-drawer-drag-light');
+  await release(48);
+  await wait(270);
+  assert.deepEqual(await drawer(),shown,'A slow short drag returns both sheet and scrim');
+
+  // Use input timestamps to distinguish a short flick from a slow drag at the same distance.
+  const flickTime=Date.now()/1000;
+  await press(flickTime);
+  await move(44,flickTime+.04);
+  await release(44,flickTime+.05);
+  assert.ok(await evaluate('!!document.querySelector(".overlay.closing")'));
+  assert.equal(await evaluate('document.querySelector(".sheet").getAnimations().find(a=>a.animationName==="sheetOut").effect.getKeyframes()[0].transform'),'matrix(1, 0, 0, 1, 0, 44)');
+  await wait(250);
+  assert.equal(await evaluate('document.querySelector(".sheet")'),null);
+
+  // Run a real touch gesture and a cancellation on a narrow dark viewport.
+  await command('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:true});
+  await command('Emulation.setTouchEmulationEnabled',{enabled:true});
+  await click('#theme-switch');
+  await click('.course-card:has(.week-badge)');
+  const touch=await evaluate(`(()=>{
+    const rect=document.querySelector('.sheet-head').getBoundingClientRect();
+    return {x:rect.left+100,y:rect.top+18};
+  })()`);
+  await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
+  await command('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:touch.x,y:touch.y+62}]});
+  const moved=await drawer();
+  assert.ok(Math.abs(moved.y-62)<1&&moved.opacity<1,JSON.stringify(moved));
+  await shot('m3-drawer-drag-dark-320');
+  await command('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await wait(270);
+  assert.equal((await drawer()).y,0);
+  assert.equal((await drawer()).opacity,1);
+  await back();
+  await command('Emulation.setTouchEmulationEnabled',{enabled:false});
+  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await click('#theme-switch');
+  await evaluate('window.homeGrid=document.querySelector("#timetable");window.bottomNav=document.querySelector(".bottom");document.querySelector(".grid-scroll").scrollTop=96');
   await click('[data-action=import]');
   assert.equal(await evaluate('document.querySelector("#page-root").hidden'),false);
+  assert.ok(await evaluate('document.querySelector(".home-content").hidden&&getComputedStyle(document.querySelector(".fab")).visibility==="hidden"'));
   assert.equal(await evaluate('document.querySelector(".overlay")'),null);
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".import-page .source-copy strong")).map(x=>x.textContent)'),['沈阳化工大学','选择课表文件']);
   await shot('v211-import-light');
@@ -71,6 +323,13 @@ async function main(){
   // Only SYUCT portal import remains: no "other school" entry, and no portal-url field anywhere.
   assert.equal(await evaluate('!!document.querySelector("[data-action=other-school]")'),false,'Other-school import entry must be gone');
   await click('[data-action=settings]');await shot('v211-settings-light');
+  assert.ok(await evaluate('document.querySelector(".home-content").hidden&&getComputedStyle(document.querySelector(".fab")).visibility==="hidden"'));
+  assert.equal(await evaluate('document.querySelectorAll(".page-actions").length'),0);
+  await click('[data-action=home]');
+  assert.ok(await evaluate('window.homeGrid===document.querySelector("#timetable")&&window.bottomNav===document.querySelector(".bottom")'));
+  assert.equal(await evaluate('document.querySelector(".grid-scroll").scrollTop'),96);
+  await evaluate('document.querySelector(".grid-scroll").scrollTop=0');
+  await click('[data-action=settings]');
   // --- Accent colour setting -------------------------------------------------
   const accentChips = await evaluate('document.querySelectorAll(".accent-chip").length');
   assert.ok(accentChips >= 6, 'Expected an accent palette of at least 6 choices, got ' + accentChips);
@@ -82,26 +341,21 @@ async function main(){
   assert.equal(await evaluate('document.documentElement.dataset.accent'),'purple');
   assert.ok(await evaluate('document.querySelector(".accent-chip[data-accent=purple]").classList.contains("selected")'));
   assert.equal(await evaluate('document.querySelectorAll(".accent-chip.selected").length'),1,'Selection is exclusive');
-  // Cancel must roll the accent back together with the theme.
-  await click('[data-action=cancel-settings]');
-  assert.equal(await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim()'),basePrimary,'Cancel restores the previous accent');
-  await click('[data-action=settings]');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.accent'),'purple','Accent saves on selection');
   await click('.accent-chip[data-accent=teal]');
-  await click('[data-action=save-settings]');await wait(200);
-  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.accent'),'teal','Saved accent persists');
-  // A persisted accent survives a reload and drives the token again.
-  // Navigate via CDP rather than location.reload() so the in-flight promise is not torn down.
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.accent'),'teal','Accent persists immediately');
   await command('Page.navigate',{url:appUrl});await wait(800);
   assert.equal(await evaluate('document.documentElement.dataset.accent'),'teal');
   await click('[data-action=settings]');
   assert.ok(await evaluate('document.querySelector(".accent-chip[data-accent=teal]").classList.contains("selected")'));
-  await evaluate('document.querySelector("#setting-name").value="未保存课表"');await click('[data-action=import]');
-  assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));await click('[data-action=keep-editing]');
-  assert.equal(await evaluate('document.querySelector("#setting-name").value'),'未保存课表');
+  await evaluate('{const name=document.querySelector("#setting-name");name.value="实验课表";name.dispatchEvent(new Event("change",{bubbles:true}))}');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables[0].name'),'实验课表');
+  await evaluate('const weeks=document.querySelector("#setting-weeks");weeks.value="3";weeks.dispatchEvent(new Event("change",{bubbles:true}))');
+  assert.equal(await evaluate('document.querySelector("#setting-weeks").value'),String(t.totalWeeks),'Reducing weeks cannot discard existing sessions');
   await click('[data-tab=data]');await click('[data-action=changelog]');await back();
-  assert.equal(await evaluate('!!document.querySelector("#discard-confirm")'),false,'Closing a read-only subpage preserves underlying settings draft');
-  await click('[data-action=import]');await click('[data-action=discard-changes]');
-  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables[0].name'),'大三上课表');
+  assert.equal(await evaluate('!!document.querySelector("#discard-confirm")'),false,'Closing a read-only subpage returns to settings');
+  await click('[data-action=import]');
+  assert.equal(await evaluate('!!document.querySelector("#discard-confirm")'),false,'Settings persist before leaving');
   await click('[data-action=home]');await click('[data-action=add]');
   for(const width of [320,390,430]){
     await command('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
@@ -129,15 +383,19 @@ async function main(){
   assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));await click('[data-action=keep-editing]');
   assert.equal(await evaluate('document.querySelector("#c-name").value'),'手势草稿');await back();await click('[data-action=discard-changes]');
   await click('[data-action=settings]');await click('[data-tab=reminder]');
-  await evaluate('document.querySelector("#reminder-enabled").checked=true;document.querySelector("[data-action=save-settings]").click()');await wait(250);
-  await evaluate('window.onReminderStatus({notifications:true,exact:true,watchdog:true,scheduled:3,nextAt:Date.now()+60000,nextTitle:"电力系统分析基础",lastAt:Date.now()-60000,lastTitle:"大学英语",error:""})');
+  await click('#reminder-enabled');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.remindersEnabled'),true);
+  await click('input[name=reminder-status][value=off]');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.reminderStatusBar'),false);
+  await evaluate('window.onReminderStatus({notifications:true,exact:true,watchdog:false,battery:true,persistent:false,scheduled:3,nextAt:Date.now()+60000,nextTitle:"电力系统分析基础",lastAt:Date.now()-60000,lastTitle:"大学英语",error:""})');
   await shot('v211-reminder');assert.match(await evaluate('document.querySelector("#permission-status").textContent'),/下次.*电力系统分析基础\n最近发送/);
   await click('[data-tab=table]');await click('[data-action=periods]');
   await evaluate('document.querySelector(".period-row .period-end").value="08:50"');
   await back();assert.ok(await evaluate('!!document.querySelector("#discard-confirm")'));await click('[data-action=keep-editing]');
   await click('[data-action=save-periods]');assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables[0].periods[0].end'),'08:50');
   await click('[data-tab=data]');await click('[data-action=changelog]');assert.match(await evaluate('document.querySelector(".changelog-entry strong").textContent'),/^v\d+\.\d+\.\d+$/);await back();
-  await click('[data-action=home]');await click('#theme-switch');await shot('v211-home-dark');
+  await click('[data-action=home]');
+  await click('#theme-switch');
   await click('[data-action=add]');await shot('v211-editor-material-dark');await back();
   await click('[data-action=import]');await shot('v211-import-dark');await click('[data-action=settings]');await shot('v211-settings-dark');
   for(const width of [320,390,430]){
@@ -149,11 +407,25 @@ async function main(){
       const centers=await evaluate('Array.from(document.querySelectorAll(".bottom .navbtn")).map(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2})');
       assert.ok(Math.abs(centers[1]-width/2)<1,'Middle navigation item must be centered');
       assert.ok(Math.abs(centers[0]-(width-centers[2]))<1,'Navigation items must be symmetric');
+      if(action==='home'&&width!==390){
+        await checkCardAlignment();
+        if(width===320){
+          const card=await evaluate(`(()=>{
+            const title=[...document.querySelectorAll('.course-card strong')].find(el=>el.textContent==='双教室课程');
+            const css=getComputedStyle(title);
+            return {lines:Math.round(title.scrollHeight/parseFloat(css.lineHeight)),weight:Number(css.fontWeight)};
+          })()`);
+          assert.ok(card.lines<=3&&card.weight>=600,JSON.stringify(card));
+          await shot('m3-timetable-after-320');
+        }
+        await shot('m3-home-'+width+'px');
+      }
     }
   }
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:560,deviceScaleFactor:1,mobile:true});
   await evaluate('document.documentElement.style.fontSize="18px"');
-  assert.ok(await evaluate('document.querySelector(".page-actions").getBoundingClientRect().bottom<=560'));
+  await evaluate('const area=document.querySelector(".page-body");area.scrollTop=area.scrollHeight');await wait(250);
+  assert.ok(await evaluate('document.querySelector(".page-heading").getBoundingClientRect().bottom<120&&document.querySelector(".bottom").getBoundingClientRect().bottom<=560'));
   await evaluate('document.documentElement.style.fontSize=""');await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await click('[data-action=home]');await click('#theme-switch');
   await click('[data-action=add]');
@@ -174,10 +446,18 @@ async function main(){
   await click('[data-action=periods]');await click('#period-rows .period-start + .md-control-trigger');await shot('v211-picker-time-light');
   await evaluate('document.querySelector("#md-time-hour").value="25"');await click('[data-picker=apply-time]');
   assert.match(await evaluate('document.querySelector("#md-time-error").textContent'),/0–23/);
-  await evaluate('document.querySelector("#md-time-hour").value="07";document.querySelector("#md-time-minute").value="55"');await click('[data-picker=apply-time]');
+  await evaluate('document.querySelector("#md-time-hour").value="07";document.querySelector("#md-time-minute").value="55";document.querySelector("#md-time-hour").focus()');
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  assert.equal(await evaluate('document.activeElement.id'),'md-time-minute');
+  await command('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await wait(180);
   assert.equal(await evaluate('document.querySelector("#period-rows .period-start").value'),'07:55');
   await click('[data-action=save-periods]');
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables.find(t=>t.id===JSON.parse(localStorage.getItem("classgrid-state")).activeId).periods[0].start'),'07:55');
+  await click('[data-action=home]');
+  await click('[data-action=settings]');await click('[data-tab=table]');
+  await click('input[name=appearance][value=auto]');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).settings.theme'),'auto');
   await click('[data-action=home]');
   // Exercise the exact extraction script shipped to Android against real DOM/iframe fixtures.
   const extractor=fs.readFileSync(path.join(root,'app/src/main/assets/portal-extract.js'),'utf8');
@@ -208,7 +488,11 @@ async function main(){
   assert.match(await evaluate('document.querySelector("#import-course-preview").textContent'),/1-19单/);
   await click('#import-week-mode + .md-control-trigger');await click('#control-picker [data-choice="0"]');
   // Theme change while the preview is open tests the popup's independent semantic colors.
-  await evaluate('document.documentElement.dataset.theme="dark"');await click('#import-week-mode + .md-control-trigger');await shot('v211-picker-import-weeks-dark');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
+  await wait(260);
+  const previewTheme=await evaluate('({theme:document.documentElement.dataset.theme,system:matchMedia("(prefers-color-scheme: dark)").matches,setting:JSON.parse(localStorage.getItem("classgrid-state")).settings.theme})');
+  assert.deepEqual(previewTheme,{theme:'dark',system:true,setting:'auto'});
+  await click('#import-week-mode + .md-control-trigger');await shot('v211-picker-import-weeks-dark');
   // Pickers are their own surface layer; assert it resolves to an opaque rgb colour
   // rather than pinning one palette value (the palette evolved past v2.1.1).
   assert.match(await evaluate('getComputedStyle(document.querySelector(".md-picker-dialog")).backgroundColor'),/^rgba?\(\d+,\s*\d+,\s*\d+/);
@@ -216,9 +500,14 @@ async function main(){
     assert.ok(await evaluate('(()=>{const r=document.querySelector(".md-picker-dialog").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()'));
   }
   await evaluate('window.onBackRequested()');await wait(200);await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await evaluate('document.documentElement.dataset.theme="light"');
+  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});
+  await wait(260);
   await click('[data-action=commit-import]');assert.ok(await evaluate('document.querySelectorAll(".course-card").length')>0);
   await checkCardAlignment();
+  await evaluate('window.onSystemInsets(24,28,0,0,0)');
+  assert.equal(await evaluate('document.querySelector(".shell").getBoundingClientRect().top + parseFloat(getComputedStyle(document.querySelector(".shell")).paddingTop)'),24);
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".bottom")).paddingBottom'),'28px');
+  await evaluate('window.onSystemInsets(0,0,0,0,0)');
   const backup=await evaluate('localStorage.getItem("classgrid-state")');
   await evaluate('window.onFileImported({name:"backup.json",text:'+JSON.stringify(backup)+'})');await click('[data-action=restore-backup]');
   assert.deepEqual(JSON.parse(await evaluate('localStorage.getItem("classgrid-state")')),JSON.parse(backup));

@@ -17,10 +17,19 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Base64;
+import android.view.HapticFeedbackConstants;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import org.json.JSONObject;
 
@@ -40,6 +49,8 @@ public class MainActivity extends Activity {
     private static final int PICK_BACKGROUND = 105;
     private static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
     private WebView web;
+    private Insets systemInsets = Insets.NONE;
+    private int keyboardInset;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService networkWorker = Executors.newSingleThreadExecutor();
     private UpdateManager updater;
@@ -60,40 +71,45 @@ public class MainActivity extends Activity {
         }
     };
 
-    /**
-     * 系统栏配色 + 图标明暗。
-     * API 30+ 用 WindowInsetsController（不会触发整个窗口装饰重绘）；
-     * 旧系统才退回 setSystemUiVisibility —— 后者每次调用都会让窗口重新布局一次，
-     * 在日夜切换时表现为“闪一下”。
-     */
     private void applySystemBars(boolean dark) {
-        // 这个方法会被 JS 通过 Bridge 调用。任何异常都会穿过 JSBridge 抛回网页，
-        // 打断 applyTheme() 之后的 render()，表现为启动白屏。所以整体兜住。
-        try {
-            getWindow().setStatusBarColor(dark ? Color.rgb(17, 20, 22) : Color.rgb(249, 249, 252));
-            getWindow().setNavigationBarColor(dark ? Color.rgb(25, 28, 30) : Color.rgb(243, 243, 246));
-        } catch (Throwable ignored) {}
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.view.WindowInsetsController controller = getWindow().getInsetsController();
-                if (controller != null) {
-                    int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                    controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
-                }
-            } else {
-                getWindow().getDecorView().setSystemUiVisibility(dark ? 0 :
-                    android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
-                    android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-            }
-        } catch (Throwable ignored) {}
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), web);
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
+    }
+
+    private void sendInsets() {
+        if (!pageReady) return;
+        float density = getResources().getDisplayMetrics().density;
+        web.evaluateJavascript("window.onSystemInsets(" + systemInsets.top / density + ","
+            + systemInsets.bottom / density + "," + systemInsets.left / density + ","
+            + systemInsets.right / density + "," + keyboardInset / density + ")", null);
     }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         updater = new UpdateManager(this, networkWorker, this::callback);
         connectivity = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        Window window = getWindow();
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams layout = window.getAttributes();
+            layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(layout);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
         web = new WebView(this);
+        ViewCompat.setOnApplyWindowInsetsListener(web, (view, insets) -> {
+            systemInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout());
+            keyboardInset = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            sendInsets();
+            return insets;
+        });
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
             WebView.setWebContentsDebuggingEnabled(true);
         web.getSettings().setJavaScriptEnabled(true);
@@ -109,14 +125,17 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 pageReady = true;
+                sendInsets();
                 requestAutoUpdate();
                 callback("onReminderStatus", ReminderScheduler.status(MainActivity.this).toString());
             }
         });
         setContentView(web);
+        ViewCompat.requestApplyInsets(web);
+        boolean dark = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+            == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        applySystemBars(dark);
         web.loadUrl("file:///android_asset/index.html");
-        // 窗口已 attach，此时设置系统栏最安全
-        applySystemBars(false);
     }
 
     private File stateFile() { return new File(getFilesDir(), "classgrid.json"); }
@@ -180,9 +199,19 @@ public class MainActivity extends Activity {
 
     public class Bridge {
         @JavascriptInterface public void setTheme(boolean dark) {
-            runOnUiThread(() -> {
-                applySystemBars(dark);
-            });
+            runOnUiThread(() -> applySystemBars(dark));
+        }
+        @JavascriptInterface public void haptic(String kind) {
+            int feedback;
+            switch (kind) {
+                case "tick": feedback = HapticFeedbackConstants.CLOCK_TICK; break;
+                case "confirm":
+                    feedback = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                        ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.KEYBOARD_TAP;
+                    break;
+                default: feedback = HapticFeedbackConstants.CONTEXT_CLICK;
+            }
+            runOnUiThread(() -> web.performHapticFeedback(feedback));
         }
         @JavascriptInterface public String appVersion() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }

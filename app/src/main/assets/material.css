@@ -127,24 +127,6 @@
   --md-shadow:var(--md-elev-1);
 }
 
-/* ---- 23. 兼容层：原样式表中被我整体遗漏的选择器（属性原样搬回） ---- */
-[hidden]{display:none!important}
-:root[data-theme] .manage-btn,:root[data-theme] .weekpill{border:0;background:var(--md-panel);color:var(--md-on-container);border-radius:24px;min-height:44px;padding:9px 14px;box-shadow:none}
-.toolbar{padding:0 14px 14px;gap:4px}
-:root[data-theme] .todaybtn{min-height:40px;border-radius:22px;background:var(--md-container);color:var(--md-on-container)}
-:root[data-theme] .bottom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto;min-height:80px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--md-panel);border:0;gap:0;align-items:center}
-.main-page{flex:1;min-height:0;display:flex;flex-direction:column}
-:root[data-theme] .button{background:var(--md-raised);color:var(--md-on-container);border-radius:24px;min-height:48px;padding:12px 18px;font-size:14px;font-weight:600;box-shadow:none}
-.field{gap:7px;margin-bottom:16px}
-:root[data-theme] .settings-tabs,:root[data-theme] .segmented{border:1px solid var(--md-outline);border-radius:28px;padding:3px;background:transparent;gap:0}
-.import-template .template-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
-:root[data-theme] .import-template .template-download{flex:0 0 auto}
-.color-ring:before{width:20px;height:20px}
-.period-row{gap:6px}
-/* Form sheets have their own stacking and filled Material fields. */ #modal-root{z-index:20}
-.course-editor-sheet .session-head{min-height:24px;margin-bottom:14px;font-size:13px;line-height:20px}
-.md-control-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;min-height:48px;padding:12px;border:1px solid var(--md-outline);border-radius:12px;background:var(--md-input);color:var(--md-text);font-size:14px;text-align:left;font-weight:400}
-
 /* ------------------------------------------------------- 2. Base / typography */
 [hidden]{display:none!important}
 :root{font-size:14px}
@@ -153,136 +135,126 @@
   font-family:system-ui,-apple-system,"Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
   -webkit-font-smoothing:antialiased;
 }
-:root[data-theme] .shell,:root[data-theme] .top{background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface)}
+.shell{background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface)}
 ::selection{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
 
 .home-content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-/* 底栏固定高度、不参与压缩，滚动区自己吸收剩余高度 */
-:root[data-theme] .bottom{flex:none}
-:root[data-theme] .grid-scroll{flex:1;min-height:0}
 
-/* --------------------------------------------------------- 3. Top app bar 区 */
-/* 两行式 app bar：第一行品牌 + 操作，第二行标题（课表名）+ 周切换 */
-.top{padding:12px 12px 0;min-height:0;align-items:center;flex:none}
-.brand{gap:10px;align-items:center}
-.brandmark{width:28px;height:28px;border-radius:var(--md-shape-s);object-fit:contain}
-.brandtitle{font-size:13px;line-height:18px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme] .brandtitle,:root[data-theme] .table-name,:root[data-theme] .iconbtn{color:var(--md-sys-color-on-surface)}
-
-/* 「切换／新建」= M3 tonal button（secondaryContainer + full 圆角） */
-:root[data-theme] .manage-btn{
-  flex:none;border:0;background:var(--md-sys-color-secondary-container);
-  color:var(--md-sys-color-on-secondary-container);
-  border-radius:var(--md-shape-full);min-height:36px;height:36px;padding:0 16px;
-  font-size:13px;line-height:18px;font-weight:500;letter-spacing:.1px;box-shadow:none;
+/* Top bar, weekday header and timetable share the same safe area and column widths. */
+:root{
+  --sa-top:env(safe-area-inset-top,0px);
+  --sa-bottom:env(safe-area-inset-bottom,0px);
+  --sa-left:env(safe-area-inset-left,0px);
+  --sa-right:env(safe-area-inset-right,0px);
+  --sa-keyboard:0px;
+  --bottom-padding:max(12px,var(--sa-bottom));
+  --nav-height:calc(64px + var(--bottom-padding));
+  --bar-surface:color-mix(in srgb,var(--md-sys-color-primary) 2%,var(--md-sys-color-surface));
+  --bar-raised:color-mix(in srgb,var(--md-sys-color-primary) 4%,var(--md-sys-color-surface-container-low));
+  --grid-axis:42px;
+  --grid-gutter:8px;
+  --grid-rule:color-mix(in srgb,var(--md-sys-color-outline-variant) 40%,transparent);
+  --today-wash:color-mix(in srgb,var(--md-sys-color-primary) 5%,transparent);
+  --now-track:color-mix(in srgb,var(--md-sys-color-primary) 32%,transparent);
 }
-:root[data-theme] .manage-btn:active{background:color-mix(in srgb,var(--md-sys-color-secondary-container) 82%,var(--md-sys-color-on-secondary-container))}
-:root[data-theme] .manage-btn:active{background:color-mix(in srgb,var(--md-sys-color-secondary-container) 80%,var(--md-sys-color-on-secondary-container))}
-
-/* 第二行：课表名（titleLarge）+ 周切换 */
-.toolbar{padding:6px 12px 8px;gap:8px;align-items:center;flex:none}
-:root[data-theme] .table-name{
-  flex:1;min-width:0;max-width:none;font-size:22px;line-height:28px;font-weight:500;letter-spacing:0;
-  color:var(--md-sys-color-on-surface);padding-left:2px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.shell{
+  padding:max(0px,var(--sa-top)) var(--sa-right) 0 var(--sa-left);
+  height:calc(100dvh - var(--sa-keyboard));
 }
-.weeknav{gap:2px;align-items:center}
-.weeknav .iconbtn{min-width:40px;width:40px;height:40px;border-radius:var(--md-shape-full);color:var(--md-sys-color-on-surface-variant);font-size:20px}
-.weeknav .iconbtn:active{background:var(--md-sys-color-surface-container-high)}
-:root[data-theme] .weekpill{
-  border:0;background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);
-  border-radius:var(--md-shape-full);min-height:32px;height:32px;padding:0 14px;
-  font-size:13px;line-height:18px;font-weight:500;letter-spacing:.1px;white-space:nowrap;box-shadow:none;
+.shell{background:var(--bar-surface)}
+.shell[data-page=home]:has(.home-content.scrolled){background:var(--bar-raised)}
+.schedule-bar{
+  min-height:64px;padding:0 8px 0 12px;display:flex;align-items:center;gap:4px;
+  background:var(--bar-surface);flex:none;
 }
-/* 「本周」= M3 text button */
-:root[data-theme] .todaybtn{
-  border:0;background:transparent;color:var(--md-sys-color-primary);
-  border-radius:var(--md-shape-full);min-height:32px;height:32px;padding:0 12px;
-  font-size:13px;line-height:18px;font-weight:500;letter-spacing:.1px;
+.scrolled .schedule-bar,.scrolled .weekday-row{background:var(--bar-raised)}
+.schedule-title,.schedule-week,.schedule-icon{
+  border:0;color:var(--md-sys-color-on-surface);border-radius:var(--md-shape-full);
+  background-color:transparent;
 }
-:root[data-theme] .todaybtn:active{background:var(--md-sys-color-primary-container)}
-:root[data-theme] .todaybtn:disabled{color:var(--md-sys-color-on-surface-variant);opacity:.38}
-
-/* ------------------------------------------------------- 4. Weekday header 行 */
-:root[data-theme] .weekday-row{
-  background:var(--md-sys-color-surface);border-top:0;flex:none;
-  border-bottom:1px solid var(--md-sys-color-outline-variant);height:56px;
+.schedule-title{
+  display:flex;align-items:center;gap:2px;min-height:44px;min-width:0;flex:1;
+  padding:0 4px 0 6px;text-align:start;font-size:20px;font-weight:560;
 }
-:root[data-theme] .weekday-row .day{
-  border-radius:var(--md-shape-m);margin:4px 1px;gap:2px;
+.table-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.schedule-title svg{width:17px;height:17px;flex:none;color:var(--md-sys-color-on-surface-variant)}
+.schedule-actions{display:flex;align-items:center;flex:none}
+.schedule-icon{
+  display:grid;place-items:center;position:relative;padding:0;width:40px;height:44px;
   color:var(--md-sys-color-on-surface-variant);
 }
-:root[data-theme] .weekday-row .day b{
-  font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);
+.schedule-icon:disabled{opacity:.38}
+.schedule-icon svg{width:21px;height:21px}
+.schedule-week{
+  min-width:62px;min-height:34px;padding:0 8px;white-space:nowrap;
+  background-color:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
+  font-size:12px;font-weight:600;
 }
-:root[data-theme] .weekday-row .day span{
-  font-size:11px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);opacity:.85;
+.schedule-today span{position:absolute;left:0;right:0;top:23px;font-size:8px;line-height:8px;font-weight:650}
+.schedule-today:not(:disabled){color:var(--md-sys-color-primary)}
+.schedule-week,.schedule-today,.weekday-row,.period-label,.now-line,.event-meta,.md-calendar-grid,.md-time-fields{font-variant-numeric:tabular-nums}
+.weekday-row,.timetable{display:grid;grid-template-columns:var(--grid-axis) repeat(7,minmax(0,1fr));padding-inline:var(--grid-gutter)}
+.weekday-row{
+  flex:none;height:58px;background:var(--bar-surface);
+  border-bottom:1px solid var(--grid-rule);color:var(--md-sys-color-on-surface-variant);
 }
-:root[data-theme] .weekday-row .today{background:var(--md-sys-color-primary-container)}
-:root[data-theme] .weekday-row .today b,
-:root[data-theme] .weekday-row .today span{color:var(--md-sys-color-on-primary-container);opacity:1;font-weight:500}
-:root[data-theme] .theme-switch{
-  border:0;border-right:0;color:var(--md-sys-color-on-surface-variant);width:34px;height:48px;
+.month-label{align-self:center;text-align:center;font-size:10px}
+.weekday-row .day{display:grid;justify-items:center;align-content:center;gap:3px}
+.weekday-row b{font-size:11px;line-height:14px;font-weight:550}
+.weekday-row .day span{
+  display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  font-size:14px;font-weight:500;color:var(--md-sys-color-on-surface);
 }
-:root[data-theme] .theme-switch svg{width:20px;height:20px}
-
-/* ------------------------------------------------------------- 5. Timetable */
-:root[data-theme] .grid-scroll{background:var(--md-sys-color-surface)}
-:root[data-theme] .timetable{background:var(--md-sys-color-surface)}
-:root[data-theme] .period-label{
-  color:var(--md-sys-color-on-surface-variant);border-right:0;
-  border-bottom:1px solid var(--md-sys-color-outline-variant);opacity:.9;
+.weekday-row .today b{color:var(--md-sys-color-primary);font-weight:700}
+.weekday-row .today span{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);font-weight:650}
+.grid-scroll,.timetable{background:var(--md-sys-color-surface)}
+.timetable{grid-auto-rows:72px;padding-bottom:20px}
+.period-label,.slot{border-bottom:1px solid var(--grid-rule)}
+.slot{border-inline-end:1px solid color-mix(in srgb,var(--md-sys-color-outline-variant) 20%,transparent)}
+.slot.period-break{border-top:1px solid var(--grid-rule)}
+.slot.todaycol{background:var(--today-wash)}
+.period-label{gap:2px;padding-top:8px;color:var(--md-sys-color-on-surface-variant)}
+.period-label b{font-size:12px;line-height:15px;font-weight:600}
+.period-label small{font-size:9px;line-height:11px;white-space:nowrap}
+.period-label .period-end{opacity:.78}
+.now-line{
+  position:absolute;inset-inline:0;height:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(var(--now-track),var(--now-track)) center / calc(100% - 2 * var(--grid-gutter)) 1px no-repeat;
 }
-:root[data-theme] .period-label{
-  gap:1px;padding:5px 0 0;justify-content:flex-start;
+.now-line::before,.now-line::after{content:'';position:absolute;background:var(--md-sys-color-primary)}
+.now-line::before{left:calc(var(--now-left) - 4px);top:-3px;width:8px;height:8px;border-radius:50%}
+.now-line::after{left:var(--now-left);top:0;width:var(--now-width);height:2px}
+.empty-tip{
+  display:flex;flex-direction:column;align-items:center;gap:6px;top:88px;
+  left:var(--grid-axis);right:var(--grid-gutter);padding:0 16px;text-align:center;pointer-events:none;
+  color:var(--md-sys-color-on-surface-variant);
 }
-:root[data-theme] .period-label b{font-size:11px;line-height:15px;font-weight:500;letter-spacing:.5px}
-:root[data-theme] .period-label small{font-size:9px;line-height:11px;letter-spacing:0;opacity:.92;white-space:nowrap}
-:root[data-theme] .period-label .period-end{opacity:.72}
-
-:root[data-theme] .slot{border-color:var(--md-sys-color-outline-variant);border-right:0;opacity:.75}
-:root[data-theme] .slot.todaycol{background:var(--md-sys-color-surface-container-low);opacity:1}
-:root[data-theme] .empty-tip{
-  color:var(--md-sys-color-on-surface-variant);display:flex;flex-direction:column;align-items:center;
-  gap:6px;top:88px;left:42px;right:10px;padding:0 20px;text-align:center;pointer-events:none;
-}
-:root[data-theme] .empty-tip .empty-title{
-  font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px;color:var(--md-sys-color-on-surface);
-}
-:root[data-theme] .empty-tip .empty-sub{
-  font-size:12px;line-height:16px;font-weight:400;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant);max-width:260px;
-}
-:root[data-theme] .empty-tip::before{
-  content:"";width:56px;height:56px;border-radius:var(--md-shape-l);margin-bottom:6px;
-  background:var(--md-sys-color-surface-container-high)
-    center/24px 24px no-repeat
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b9197' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18'/%3E%3C/svg%3E");
-}
-:root[data-theme=dark] .empty-tip::before{
-  background-color:var(--md-sys-color-surface-container-high);
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c1c7ce' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18'/%3E%3C/svg%3E");
-}
+.empty-title{font-size:16px;line-height:24px;font-weight:550;color:var(--md-sys-color-on-surface)}
+.empty-sub{font-size:12px;line-height:16px;max-width:260px}
 
 /* --------------------------------------------------------- 6. Course cards */
 /* 底色与文字由 app.js 按课程色算出「容器色 / 容器上文字」，这里只管几何 */
 .course-card{
-  border-radius:var(--md-shape-s);padding:7px 6px 5px;gap:3px;
-  box-shadow:none;border:0;font-weight:400;
+  --card-inline-padding:5px;
+  border-radius:10px;padding:6px var(--card-inline-padding);gap:3px;border:0;font-weight:400;
+  background-color:var(--card-bg);color:var(--card-fg);
+  box-shadow:inset 2px 0 color-mix(in srgb,var(--card-fg) 44%,transparent),
+    inset 0 0 0 1px var(--card-line);
   display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;
   transition:transform var(--md-dur-short) var(--md-ease-standard);
 }
-.course-card:active{transform:scale(.985)}
+.course-card:active{transform:scale(.97)}
 /* 名称在上、教室贴底：所有方块共用同一套内边距、行距与 3px 间距，
    字号只在名称放不下时统一下调，排布结构不随内容变化。 */
 .course-card strong{
   display:block;flex:none;overflow:hidden;
-  font-size:13px;line-height:16px;font-weight:500;letter-spacing:.1px;
-  text-shadow:none!important;
+  font-size:13px;line-height:16px;font-weight:600;letter-spacing:.1px;
+  text-shadow:none;
 }
 .course-card .course-room,
 .course-card>span{
   display:block;flex:none;overflow:hidden;
-  font-size:10px;line-height:13px;letter-spacing:.2px;opacity:.92;text-shadow:none!important;
+  font-size:10px;line-height:13px;letter-spacing:.2px;opacity:.92;text-shadow:none;
   word-break:normal;overflow-wrap:anywhere;white-space:normal;
 }
 .course-card.change-marker .course-room,
@@ -292,10 +264,11 @@
   margin-left:1px;letter-spacing:0;opacity:.62;white-space:nowrap;
 }
 .course-card .week-badge{
-  left:6px;right:6px;bottom:5px;padding:1px 0;border-radius:var(--md-shape-xs);
-  border:1px solid currentColor;background:transparent;color:inherit;
+  inset-inline:var(--card-inline-padding);bottom:5px;padding:1px 0;border-radius:var(--md-shape-full);
+  border:0;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;
   font-size:9px;line-height:12px;font-weight:500;letter-spacing:.2px;opacity:.75;text-shadow:none;
 }
+.course-card.current-course{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
 .course-card.conflict{outline:2px solid var(--md-sys-color-error);outline-offset:-2px}
 .course-card.change-marker{
   background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant);
@@ -306,26 +279,43 @@
 
 /* --------------------------------------------------- 7. Navigation bar + FAB */
 /* M3 navigation bar：80dp 高、指示器 64×32、图标 24dp、标签 labelMedium */
-:root[data-theme] .bottom{
-  position:relative;
+.bottom{
+  --nav-solid:var(--md-sys-color-surface-container);
+  --glass-coverage:78%;
+  position:absolute;bottom:0;left:var(--sa-left);right:var(--sa-right);z-index:3;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  height:auto;min-height:80px;padding:12px 8px calc(12px + env(safe-area-inset-bottom));
-  background:var(--md-sys-color-surface-container);border:0;gap:0;align-items:start;
+  height:var(--nav-height);padding:8px 8px var(--bottom-padding);
+  background:var(--nav-solid);border:0;gap:0;align-items:start;
+  box-shadow:inset 0 1px color-mix(in srgb,var(--md-sys-color-outline-variant) 56%,transparent);
 }
+:root[data-theme=dark] .bottom{--glass-coverage:82%}
+@supports (backdrop-filter:blur(10px)) and (background-color:color-mix(in srgb,white,transparent)){
+  .bottom{
+    --glass-tint:color-mix(in srgb,var(--md-sys-color-primary) 4%,var(--nav-solid));
+    background-color:color-mix(in srgb,var(--glass-tint) var(--glass-coverage),transparent);
+    background-image:linear-gradient(to bottom,color-mix(in srgb,var(--md-sys-color-surface-container-lowest) 24%,transparent),transparent 24px);
+    backdrop-filter:blur(10px) saturate(124%);
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .bottom{background:var(--nav-solid);backdrop-filter:none}
+}
+/* Keep the final row reachable above the overlay at the end of either scrolling area. */
+.grid-scroll::after{content:'';display:block;height:var(--nav-height)}
 :root[data-theme] .navbtn{
   flex:1;min-width:0;min-height:56px;gap:4px;border-radius:var(--md-shape-l);padding:0;
   background:transparent;color:var(--md-sys-color-on-surface-variant);
-  font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;
+  font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;justify-content:center;white-space:nowrap;
 }
 /* 选中指示器：独立滑块，切换目的地时在三个图标间平移（M3 emphasized 缓动） */
 :root[data-theme] .nav-indicator{
   position:absolute;left:0;top:0;width:64px;height:32px;border-radius:var(--md-shape-full);
   background:var(--md-sys-color-secondary-container);pointer-events:none;z-index:0;
   transform:translate(0,0);will-change:transform;
-  transition:transform 320ms var(--md-ease-emphasized),width 200ms var(--md-ease-standard),height 200ms var(--md-ease-standard);
+  transition:transform 180ms var(--md-ease-standard);
 }
 :root[data-theme] .navbtn{position:relative;z-index:1}
-/* 图标 24dp，选中时实心图标交叉淡入并轻微放大；按下再放大一点 */
+/* Animate the icon within its stationary touch target. */
 :root[data-theme] .nav-icon-wrap{
   display:grid;place-items:center;width:64px;height:32px;flex:none;
   border-radius:var(--md-shape-full);background:transparent;color:inherit;
@@ -333,59 +323,82 @@
 }
 :root[data-theme] .nav-icon-wrap svg{
   grid-area:1/1;width:24px;height:24px;display:block;
-  transition:opacity 150ms var(--md-ease-standard),transform 220ms var(--md-ease-emphasized);
+  transition:opacity 120ms var(--md-ease-standard),transform 140ms var(--md-ease-standard);
 }
-:root[data-theme] .navbtn .nav-icon-on{opacity:0;transform:scale(.6)}
+:root[data-theme] .navbtn .nav-icon-on{opacity:0;transform:scale(.94)}
 :root[data-theme] .navbtn .nav-icon-off{opacity:1;transform:scale(1)}
 :root[data-theme] .navbtn.selected{color:var(--md-sys-color-on-surface);font-weight:500}
 :root[data-theme] .navbtn.selected .nav-icon-wrap{background:transparent;color:var(--md-sys-color-on-secondary-container)}
-:root[data-theme] .navbtn.selected .nav-icon-on{opacity:1;transform:scale(1.06)}
-:root[data-theme] .navbtn.selected .nav-icon-off{opacity:0;transform:scale(.86)}
-/* 手指按住时图标放大到 1.18，松手回落到选中态，形成“点一下弹一下”的手感 */
-:root[data-theme] .navbtn:active .nav-icon-wrap svg{transform:scale(1.18)}
-:root[data-theme] .navbtn:active .nav-icon-wrap{background:var(--md-sys-color-surface-container-highest)}
-:root[data-theme] .navbtn.action-import:not(.selected) .nav-icon-wrap{background:transparent;border:0;color:inherit}
+:root[data-theme] .navbtn.selected .nav-icon-on{opacity:1;transform:scale(1)}
+:root[data-theme] .navbtn.selected .nav-icon-off{opacity:0;transform:scale(.94)}
+/* Keep press feedback subtle on the primary navigation. */
+:root[data-theme] .navbtn:active .nav-icon-wrap svg{transform:scale(.94)}
 :root[data-theme] .navbtn:active .nav-icon-wrap{background:var(--md-sys-color-surface-container-highest)}
 :root[data-theme] .navbtn span{font-size:12px;line-height:16px;letter-spacing:.5px;font-weight:500}
 
-/* M3 FAB：56dp、圆角 16、primaryContainer、elevation-3 */
+/* Floating action exists only on the timetable. */
 .fab{
-  position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));
+  position:absolute;right:calc(16px + var(--sa-right));bottom:calc(var(--nav-height) + 16px);
   width:56px;height:56px;border:0;border-radius:var(--md-shape-l);
   background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
-  box-shadow:var(--md-elev-3);display:grid;place-items:center;z-index:2;
-  transition:box-shadow var(--md-dur-short) var(--md-ease-standard),transform var(--md-dur-short) var(--md-ease-standard);bottom:calc(96px + env(safe-area-inset-bottom));display:grid;height:56px;place-items:center;position:absolute;right:20px;width:56px;z-index:2;}
+  box-shadow:var(--md-elev-3);display:grid;place-items:center;z-index:4;
+  transition:opacity 150ms var(--md-ease-standard),transform 200ms var(--md-ease-emphasized),visibility 150ms;
+}
 .fab svg{width:24px;height:24px}
-.fab:active{background:var(--md-sys-color-primary-container);box-shadow:var(--md-elev-1);transform:scale(.96)}
-.shell{position:relative}
+.fab:active{box-shadow:var(--md-elev-1);transform:scale(.96)}
+.shell:not([data-page=home]) .fab,body.dialog-open .fab,body.picker-open .fab{
+  opacity:0;transform:scale(.8);pointer-events:none;visibility:hidden;
+}
 
-/* ------------------------------------------------- 8. Pages（导入 / 设置） */
 .main-page{flex:1;min-height:0;display:flex;flex-direction:column}
-.shell:has(.main-page:not([hidden]))>.top{display:none}
-.page-heading{padding:20px 16px 12px;flex:none}
-.page-heading>span{
-  display:block;color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px;
-  font-weight:500;letter-spacing:.5px;margin-bottom:2px;
+.home-content,.main-page{isolation:isolate}
+.main-page .page-body{
+  --page-gutter:18px;flex:1;min-height:0;
+  padding:0 var(--page-gutter) calc(24px + var(--nav-height));scrollbar-width:none;
 }
-.page-heading h1{font-size:28px;line-height:36px;letter-spacing:0;margin:0;font-weight:400;color:var(--md-sys-color-on-surface)}
-.page-body{flex:1;min-height:0;padding:8px 16px 24px}
-.page-actions{
-  display:flex;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
-  background:var(--md-sys-color-surface);border-top:1px solid var(--md-sys-color-outline-variant);flex:none;
+.page-heading{
+  position:sticky;top:-36px;z-index:5;min-height:88px;display:flex;align-items:flex-end;
+  margin:0 calc(-1 * var(--page-gutter)) 10px;padding:0 var(--page-gutter) 10px;
+  background:var(--bar-surface);transition:background-color 160ms var(--md-ease-standard);
 }
+.page-heading h1{
+  font-size:32px;line-height:36px;margin:0;font-weight:450;color:var(--md-sys-color-on-surface);
+  transform-origin:left bottom;transition:transform 180ms var(--md-ease-standard);
+}
+.page-body.scrolled .page-heading{background:var(--bar-raised)}
+.page-body.scrolled h1{transform:scale(.69)}
 
 /* ------------------------------------------------------------- 9. Sheets */
-:root[data-theme] .overlay{background:var(--md-scrim)}
+.sheet-scrim{
+  position:absolute;inset:0;pointer-events:none;background:var(--md-scrim);
+  animation:sheetScrimIn 180ms ease-out both;
+  transition:opacity 240ms var(--md-ease-emphasized);
+}
+.sheet{
+  position:relative;
+  animation:sheetIn 200ms var(--md-ease-emphasized) both;
+  transition:transform 240ms var(--md-ease-emphasized);
+}
+.overlay.dragging :is(.sheet,.sheet-scrim){transition:none}
+.overlay.closing .sheet{animation:sheetOut 220ms var(--md-ease-standard) both}
+.overlay.closing .sheet-scrim{animation:sheetScrimOut 220ms var(--md-ease-standard) both}
+@keyframes sheetIn{from{transform:translateY(60px)}to{transform:translateY(0)}}
+@keyframes sheetOut{from{transform:var(--dismiss-start)}to{transform:translateY(100%)}}
+@keyframes sheetScrimIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetScrimOut{from{opacity:var(--scrim-start)}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .overlay :is(.sheet,.sheet-scrim),.overlay.closing :is(.sheet,.sheet-scrim){animation:none;transition:none}
+}
 :root[data-theme] .sheet{
   background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);
   border-radius:var(--md-shape-xl) var(--md-shape-xl) 0 0;box-shadow:var(--md-elev-2);
-  max-height:min(92dvh,900px);
+  max-height:min(900px,calc(100dvh - var(--sa-top) - var(--sa-keyboard) - 12px));
 }
 .sheet-head{padding:24px 24px 10px;min-height:0;gap:8px;align-items:center;justify-content:flex-start}
 .sheet-head h2{font-size:22px;line-height:28px;font-weight:500;letter-spacing:0;color:var(--md-sys-color-on-surface);flex:1;min-width:0;text-align:left}
 .sheet-body{padding:8px 24px 20px;min-height:0}
 .sheet-actions{
-  padding:12px 24px calc(16px + env(safe-area-inset-bottom));gap:8px;
+  padding:12px 24px max(16px,var(--sa-bottom));gap:8px;
   border-top:1px solid var(--md-sys-color-outline-variant);
 }
 .sheet-handle{background:var(--md-sys-color-on-surface-variant)!important;opacity:.4;width:32px;left:calc(50% - 16px);height:4px;border-radius:var(--md-shape-full)}
@@ -479,7 +492,6 @@
   font-weight:500!important;letter-spacing:.1px;background:transparent;
 }
 .settings-list button+button{border-top:1px solid var(--md-sys-color-outline-variant)}
-.settings-list button:active{background:var(--md-sys-color-surface-container-high)}
 .settings-list button b{color:var(--md-sys-color-on-surface-variant);font-size:18px;font-weight:400}
 .settings-link{min-height:52px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;border-top:1px solid var(--md-sys-color-outline-variant);margin-top:4px;padding-top:4px}
 .settings-panel .version{margin:20px 4px 0;text-align:left;font-size:11px;line-height:16px;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant)}
@@ -567,7 +579,6 @@
 :root[data-theme] .import-page .import-source{
   min-height:72px;background:transparent;color:var(--md-sys-color-on-surface);padding:16px;border:0;
 }
-:root[data-theme] .import-page .import-source:active{background:var(--md-sys-color-surface-container-high)}
 :root[data-theme] .import-page .import-source+.import-source,
 :root[data-theme] .import-page .import-template{border-top:1px solid var(--md-sys-color-outline-variant)}
 :root[data-theme] .import-page .source-icon,
@@ -591,12 +602,12 @@
 .import-template .template-copy small{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
 .import-template .template-download{
   display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;
-  border-radius:var(--md-shape-full);padding:10px 16px;
-  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
+  width:44px;border-radius:var(--md-shape-full);
+  background-color:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
   font-size:13px;line-height:18px;font-weight:500;
 }
-.import-template .template-download svg{width:18px;height:18px}
-.import-template .template-download span{font-size:13px!important;font-weight:500!important;letter-spacing:.1px}
+.import-template .template-download svg{width:18px;height:18px;color:inherit}
+:root[data-theme] .import-template .source-icon svg{width:22px;height:22px;color:inherit}
 :root[data-theme] .import-page .import-help{margin:16px 4px 0;text-align:left;font-size:11px;line-height:16px;letter-spacing:.5px}
 
 /* ------------------------------------------------- 15. Editors / previews */
@@ -703,7 +714,10 @@
 .md-picker-overlay{background:var(--md-scrim);align-items:center;display:flex;inset:0;justify-content:center;position:fixed;z-index:50;}
 .md-picker-dialog{
   background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);
-  border-radius:var(--md-shape-xl);padding:24px 0 12px;box-shadow:var(--md-elev-3);display:flex;flex-direction:column;max-height:calc(100dvh - 48px);overflow:hidden;width:min(100%,352px);}
+  border-radius:var(--md-shape-xl);padding:24px 0 12px;box-shadow:var(--md-elev-3);
+  display:flex;flex-direction:column;max-height:100%;overflow:hidden;width:min(100%,352px);
+  animation:mdPickerEnter 200ms var(--md-ease-emphasized) both;
+}
 .md-picker-dialog h2{font-size:22px;line-height:28px;font-weight:400;letter-spacing:0;padding:0 24px 16px;color:var(--md-sys-color-on-surface)}
 .md-choice-list{padding:0 12px}
 .md-choice{
@@ -713,7 +727,6 @@
   color:var(--md-sys-color-on-surface);font-size:16px;line-height:24px;font-weight:400;letter-spacing:.5px;align-items:center;display:flex;justify-content:space-between;width:100%;}
 .md-choice.chosen{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
 .md-choice:active{background:var(--md-sys-color-surface-container-highest)}
-.md-radio{width:20px;height:20px;flex:none;border:2px solid var(--md-sys-color-on-surface-variant);border-radius:50%}
 .chosen .md-radio{border-color:var(--md-sys-color-primary)}
 .chosen .md-radio:after{background:var(--md-sys-color-primary);height:10px;width:10px;}
 .md-picker-actions{padding:12px 20px 0;gap:8px;display:flex;flex:none;justify-content:flex-end;}
@@ -724,7 +737,10 @@
 .md-dialog-button.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
 .md-calendar-selected{padding:0 24px 12px;font-size:24px;line-height:32px;font-weight:400;color:var(--md-sys-color-on-surface)}
 .md-calendar-nav{padding:0 16px 8px;gap:8px;align-items:center;display:flex;justify-content:space-between;}
-.md-calendar-nav button{min-width:40px;min-height:40px;border-radius:var(--md-shape-full);color:var(--md-sys-color-on-surface);display:grid;place-items:center;}
+.md-calendar-nav button{
+  min-width:40px;min-height:40px;border:0;border-radius:var(--md-shape-full);
+  background-color:transparent;color:var(--md-sys-color-on-surface);display:grid;place-items:center;
+}
 .md-calendar-nav .md-month-title{font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
 .md-calendar-grid{padding:0 16px;gap:2px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
 .md-calendar-grid .md-weekday{color:var(--md-sys-color-on-surface-variant);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.5px}
@@ -751,7 +767,6 @@
 .md-time-hint{color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px;letter-spacing:.4px;margin:14px 24px 0}
 
 /* --------------------------------------------- 17. Dialog / toast / misc */
-body.dialog-open .fab,body.picker-open .fab{visibility:hidden;pointer-events:none}
 .confirm-overlay{background:var(--md-scrim);display:grid;inset:0;place-items:center;position:fixed;}
 .discard-dialog{
   width:min(100%,320px);padding:24px;background:var(--md-sys-color-surface-container-high);
@@ -802,7 +817,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [role=tab]:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
-.button,.iconbtn,.navbtn,.todaybtn,.weekpill,.manage-btn,.course-card{
+.button,.iconbtn,.navbtn,.course-card{
   transition:background-color var(--md-dur-short) var(--md-ease-standard),
              color var(--md-dur-short) var(--md-ease-standard),
              box-shadow var(--md-dur-short) var(--md-ease-standard),
@@ -814,35 +829,7 @@ textarea:focus-visible,
 }
 
 /* --------------------------------- 19. 旧 style.css 深色规则统一接管 */
-:root[data-theme=dark]{color-scheme:dark;background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .shell,
-:root[data-theme=dark] .top,
-:root[data-theme=dark] .home-content{background:var(--md-sys-color-surface);color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .brandtitle{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .brandtitle,
-:root[data-theme=dark] .table-name,
-:root[data-theme=dark] .iconbtn{color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .manage-btn{background:var(--md-sys-color-secondary-container);border-color:transparent;color:var(--md-sys-color-on-secondary-container)}
-:root[data-theme=dark] .weekpill{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);border-color:transparent}
-:root[data-theme=dark] .todaybtn{background:transparent;color:var(--md-sys-color-primary)}
-:root[data-theme=dark] .weekday-row{background:var(--md-sys-color-surface);border-color:var(--md-sys-color-outline-variant)}
-:root[data-theme=dark] .weekday-row .day,
-:root[data-theme=dark] .weekday-row .day b{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .weekday-row .today{background:var(--md-sys-color-primary-container)}
-:root[data-theme=dark] .weekday-row .today b,
-:root[data-theme=dark] .weekday-row .today span{color:var(--md-sys-color-on-primary-container)}
-:root[data-theme=dark] .theme-switch{border-color:transparent;color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .grid-scroll,
-:root[data-theme=dark] .timetable{background:var(--md-sys-color-surface)}
-:root[data-theme=dark] .period-label{color:var(--md-sys-color-on-surface-variant);border-color:var(--md-sys-color-outline-variant)}
-:root[data-theme=dark] .slot{border-color:var(--md-sys-color-outline-variant)}
-:root[data-theme=dark] .slot.todaycol{background:var(--md-sys-color-surface-container-low)}
-:root[data-theme=dark] .empty-tip{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .bottom{background:var(--md-sys-color-surface-container);border-color:transparent}
-:root[data-theme=dark] .navbtn{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .navbtn.selected{color:var(--md-sys-color-on-surface);background:transparent}
-:root[data-theme=dark] .navbtn.selected .nav-icon-wrap{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-:root[data-theme=dark] .navbtn.action-import .nav-icon-wrap{background:transparent;border-color:transparent;color:inherit}
+:root[data-theme=dark]{color-scheme:dark}
 :root[data-theme=dark] .sheet{background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface)}
 :root[data-theme=dark] .sheet-head,
 :root[data-theme=dark] .sheet-actions,
@@ -869,14 +856,13 @@ textarea:focus-visible,
 :root[data-theme=dark] .button.small{background:transparent;color:var(--md-sys-color-primary);border-color:var(--md-sys-color-outline)}
 :root[data-theme=dark] .note,
 :root[data-theme=dark] .permission-status{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .note.warn{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
 :root[data-theme=dark] .session,
 :root[data-theme=dark] .panel-card,
 :root[data-theme=dark] .settings-list,
 :root[data-theme=dark] .import-source,
 :root[data-theme=dark] .import-other,
 :root[data-theme=dark] .preview-item{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .panel-card .field input{background:var(--md-sys-color-surface-container-lowest)}
+
 :root[data-theme=dark] .session-head,
 :root[data-theme=dark] .panel-card .field label,
 :root[data-theme=dark] .preview-item span{color:var(--md-sys-color-on-surface-variant)}
@@ -901,7 +887,6 @@ textarea:focus-visible,
 :root[data-theme=dark] .source-icon.globe{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
 :root[data-theme=dark] .import-template,
 :root[data-theme=dark] .current-chip{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-:root[data-theme=dark] .import-page .import-template{background:transparent;color:var(--md-sys-color-primary)}
 :root[data-theme=dark] .import-other-body,
 :root[data-theme=dark] .settings-list button{border-color:var(--md-sys-color-outline-variant)}
 :root[data-theme=dark] .period-row:nth-child(odd){background:var(--md-sys-color-surface-container)}
@@ -914,9 +899,6 @@ textarea:focus-visible,
 :root[data-theme=dark] .color-ring{border-color:var(--md-sys-color-outline-variant)}
 :root[data-theme=dark] .color-sample{border-color:var(--md-sys-color-outline-variant)}
 :root[data-theme=dark] .background-preview{background:var(--md-sys-color-surface-container);border-color:var(--md-sys-color-outline);color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .course-card.change-marker{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .course-card.change-marker strong{color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .course-card.change-marker span{color:var(--md-sys-color-on-surface-variant)}
 :root[data-theme=dark] .update-head{border-color:var(--md-sys-color-outline-variant)}
 :root[data-theme=dark] .update-browser{color:var(--md-sys-color-primary)}
 :root[data-theme=dark] .update-track{background:var(--md-sys-color-surface-container-highest)}
@@ -924,23 +906,19 @@ textarea:focus-visible,
 :root[data-theme=dark] .iconbtn:active,
 :root[data-theme=dark] .plain:active{background:var(--md-sys-color-surface-container-high)}
 :root[data-theme=dark] .sheet-handle{background:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .md-picker-dialog{background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface)}
 :root[data-theme=dark] .md-control-trigger{background:var(--md-sys-color-surface-container-lowest);color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline)}
 :root[data-theme=dark] #background-fade{accent-color:var(--md-sys-color-primary)}
 
 /* ---------------------------- 20. 窄屏微调（≤350dp，M3 compact 下限） */
 @media(max-width:350px){
-  .top{padding-inline:8px}
-  .brandtitle{font-size:12px}
-  .toolbar{padding-inline:8px}
-  .table-name{font-size:20px;line-height:26px}
-  .manage-btn{font-size:12px;padding:0 12px}
-  .weekpill{padding:0 10px;font-size:12px}
-  .todaybtn{padding:0 8px;font-size:12px}
-  .page-heading{padding:16px 12px 10px}
-  .page-heading h1{font-size:24px;line-height:32px}
+  .schedule-bar{padding-inline:6px}
+  .schedule-title{font-size:17px;padding-inline:3px}
+  .schedule-actions .schedule-icon{width:34px}
+  .schedule-week{min-width:52px;padding-inline:4px}
+  .course-card{--card-inline-padding:3px}
+  .main-page .page-body{--page-gutter:14px}
   .page-body,.sheet-body{padding-inline:16px}
-  .sheet-actions,.page-actions{padding-inline:16px}
+  .sheet-actions{padding-inline:16px}
   .sheet-head{padding-inline:16px}
   .settings-tabs button{font-size:11px!important;letter-spacing:0}
   .source-copy small{font-size:11px}
@@ -961,9 +939,8 @@ textarea:focus-visible,
 .md-picker-dialog .error:empty{display:none}
 .md-time-fields{border:0}
 .md-choice.chosen .md-radio:after{content:'';width:10px;height:10px;border-radius:50%}
-.md-radio{display:grid;place-items:center}
 .picker-closing{animation:mdPickerFade .15s ease-in reverse both;pointer-events:auto}
-.picker-closing .md-picker-dialog{animation:none}
+.picker-closing .md-picker-dialog{animation:mdPickerEnter 150ms ease-in reverse both}
 .reminder-test-status:empty{display:none}
 .reminder-test{width:100%;margin:0 0 4px}
 /* CSV 模板行：标题与说明必须上下两行 */
@@ -981,42 +958,49 @@ textarea:focus-visible,
 .course-editor-sheet #course-form .course-name-row>.field{margin:0}
 
 /* ------------------------------- 22. 转场动效（M3 motion，全部可被减少动效关闭） */
-@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
 @keyframes weekInNext{from{opacity:.55;transform:translateX(16px)}to{opacity:1;transform:none}}
 @keyframes weekInPrev{from{opacity:.55;transform:translateX(-16px)}to{opacity:1;transform:none}}
 @keyframes itemIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.main-page:not([hidden]){animation:pageIn 240ms var(--md-ease-emphasized) both}
+.main-page:not([hidden]) .page-body,.home-content:not([hidden]){animation:pageIn 120ms var(--md-ease-standard) both}
 .timetable.week-next{animation:weekInNext 200ms var(--md-ease-emphasized) both}
 .timetable.week-prev{animation:weekInPrev 200ms var(--md-ease-emphasized) both}
-.import-source,.settings-list button,.panel-card,.preview-item{animation:itemIn 220ms var(--md-ease-standard) both}
-.import-sources .import-source:nth-child(2),.settings-list button:nth-child(2),.preview-item:nth-child(2){animation-delay:35ms}
-.import-sources .import-source:nth-child(3),.settings-list button:nth-child(3),.preview-item:nth-child(3){animation-delay:70ms}
-.settings-list button:nth-child(4),.preview-item:nth-child(4){animation-delay:105ms}
-.settings-list button:nth-child(5){animation-delay:140ms}
-.fab{transition:opacity 150ms var(--md-ease-standard),transform 200ms var(--md-ease-emphasized),box-shadow 150ms var(--md-ease-standard),background-color 150ms var(--md-ease-standard)}
-body.dialog-open .fab,body.picker-open .fab{opacity:0;transform:scale(.85)}
-.course-card{animation:cardIn 200ms var(--md-ease-emphasized) both}
+.preview-item{animation:itemIn 220ms var(--md-ease-standard) both}
+.preview-item:nth-child(2){animation-delay:35ms}
+.preview-item:nth-child(3){animation-delay:70ms}
+.preview-item:nth-child(4){animation-delay:105ms}
 @media(prefers-reduced-motion:reduce){
-  .main-page:not([hidden]),.timetable.week-next,.timetable.week-prev,
-  .import-source,.settings-list button,.panel-card,.preview-item,.course-card{animation:none!important}
+  .main-page:not([hidden]) .page-body,.home-content:not([hidden]),.timetable.week-next,.timetable.week-prev,
+  .preview-item{animation:none!important}
+  .course-card:active{transform:none}
   :root[data-theme] .nav-indicator{transition:none}
 }
 
 @keyframes mdPickerFade{from{background:rgba(0,0,0,0)}to{background:var(--md-scrim)}}
 @keyframes mdPickerEnter{from{opacity:.65;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 
-/* 设置页「数据与应用」全是即时动作（导出、检查更新、反馈），没有可保存的表单，隐藏底部按钮 */
-#page-root[data-settings-tab="data"] .page-actions{display:none}
 
 
-/* --------------------------- 24. 主题切换：一次性到位 / 整体交叉淡入 */
-:root.theme-transition *,
-:root.theme-transition *::before,
-:root.theme-transition *::after{transition:none!important}
-::view-transition-old(root){animation:themeVtOut 180ms var(--md-ease-standard) both}
-::view-transition-new(root){animation:themeVtIn 220ms var(--md-ease-standard) both}
-@keyframes themeVtOut{from{opacity:1}to{opacity:0}}
-@keyframes themeVtIn{from{opacity:0}to{opacity:1}}
+/* Theme reveal keeps both snapshots stationary and clips only the incoming one. */
+:root.theme-commit *,
+:root.theme-commit *::before,
+:root.theme-commit *::after{transition:none!important}
+:root.theme-reveal::view-transition-group(root),
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root){animation:none}
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root){mix-blend-mode:normal;opacity:1}
+:root.theme-reveal::view-transition-old(root){z-index:0}
+:root.theme-reveal::view-transition-new(root){
+  z-index:1;animation:themeReveal 400ms ease-out both;
+}
+@keyframes themeReveal{
+  from{clip-path:circle(0px at var(--theme-x) var(--theme-y))}
+  to{clip-path:circle(var(--theme-radius) at var(--theme-x) var(--theme-y))}
+}
+@media(prefers-reduced-motion:reduce){
+  :root.theme-reveal::view-transition-new(root){animation:none}
+}
 
 /* --------------------------- 25. 课程编辑里「星期」下拉不再被省略号截断 */
 :root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger{
@@ -1030,9 +1014,8 @@ body.dialog-open .fab,body.picker-open .fab{opacity:0;transform:scale(.85)}
 .course-editor-sheet .session .md-control-value{min-width:2.4em}
 
 /* 外观设置：分段按钮 + 说明文字 */
-.appearance-card{padding-bottom:14px}
+:root[data-theme] :is(.appearance-card,.accent-card){border:0;padding-bottom:14px}
 .appearance-card .segmented{margin:2px 0 0}
-.appearance-hint{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--md-sys-color-on-surface-variant)}
 
 /* --------------------------- 26. 主题颜色（强调色） ---------------------------
    M3 里强调色只换 primary 一组角色，中性 surface 保持不变；色块用 roving 的
@@ -1051,7 +1034,8 @@ body.dialog-open .fab,body.picker-open .fab{opacity:0;transform:scale(.85)}
 .accent-chip:active{background:var(--md-sys-color-surface-container-high)}
 .accent-dot{
   width:26px;height:26px;border-radius:50%;display:block;flex:none;
-  box-shadow:0 0 0 1px rgba(0,0,0,.10) inset;
+  background:linear-gradient(135deg,var(--swatch-primary) 50%,var(--swatch-container) 50%);
+  box-shadow:0 0 0 1px color-mix(in srgb,currentColor 14%,transparent) inset;
 }
 .accent-chip.selected{
   background:var(--md-sys-color-primary-container);
@@ -1061,5 +1045,97 @@ body.dialog-open .fab,body.picker-open .fab{opacity:0;transform:scale(.85)}
 }
 .accent-chip.selected .accent-dot{box-shadow:0 0 0 3px var(--md-sys-color-surface-container-lowest),0 0 0 4px var(--md-sys-color-primary)}
 .accent-chip:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
-.accent-hint{margin:12px 2px 0;font-size:12px;line-height:1.5;color:var(--md-sys-color-on-surface-variant)}
-@media(max-width:359px){.accent-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Contextual actions and grouped settings rows. */
+.settings-group,.settings-list,.import-sources,.import-files{display:grid;gap:2px}
+:root[data-theme] :is(.settings-list,.import-sources,.import-files){
+  border:0;border-radius:0;background:transparent;overflow:visible;
+}
+.settings-row,.settings-list button,.import-page :is(.import-source,.import-template){
+  --resting-background:var(--md-sys-color-surface-container-low);
+}
+.settings-row{
+  padding:10px 14px;margin:0;border:0;min-width:0;
+  background:var(--resting-background);color:var(--md-sys-color-on-surface);
+}
+:root[data-theme] .settings-list button,:root[data-theme] .import-page :is(.import-source,.import-template){
+  background-color:var(--resting-background);border:0;
+}
+.settings-row,.settings-list button,.import-sources>button,.import-files>button{border-radius:4px}
+:is(.settings-group,.settings-list,.import-sources,.import-files)>:first-child{border-start-start-radius:20px;border-start-end-radius:20px}
+:is(.settings-group,.settings-list,.import-sources,.import-files)>:last-child{border-end-start-radius:20px;border-end-end-radius:20px}
+.settings-row .field{margin:0}
+:root[data-theme] .settings-row :is(input:not([type=checkbox]),.md-control-trigger){
+  background-color:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);
+  border:0;border-radius:8px;min-height:44px;
+}
+:root[data-theme] .settings-row .field label{color:var(--md-sys-color-on-surface-variant)}
+.settings-row input:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
+.settings-row.settings-link{padding:0 14px}
+.settings-row.reminder-switch{min-height:60px}
+.settings-row.reminder-mode .segmented{margin-bottom:0}
+.settings-group+.reminder-diagnostics{margin-top:14px}
+.settings-list button+button{border:0}
+
+.event-sheet .sheet-head{align-items:center;gap:12px;border:0}
+.event-color{width:16px;height:16px;border-radius:5px;background:var(--event-color);flex:none}
+.event-edit{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+.event-meta{margin:0}
+.event-meta>div{
+  display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:14px;align-items:start;
+  padding:10px 0;border-bottom:1px solid var(--grid-rule);
+}
+.event-meta>div:last-child{border:0}
+.event-meta svg{grid-row:1/span 2;width:20px;height:20px;margin-top:3px;color:var(--md-sys-color-on-surface-variant)}
+.event-meta dt{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin:0 0 3px}
+.event-meta dd{margin:0;line-height:1.5;color:var(--md-sys-color-on-surface);font-size:14px;overflow-wrap:anywhere}
+.event-meta dd span{color:var(--md-sys-color-on-surface-variant)}
+
+.import-summary{margin:0 0 14px}
+.import-source-name{display:block;font-size:12px;color:var(--md-sys-color-on-surface-variant);margin-bottom:8px}
+.import-chips{display:flex;flex-wrap:wrap;gap:6px}
+.import-chips span{
+  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
+  border-radius:var(--md-shape-full);padding:6px 11px;font-size:12px;
+}
+.import-chips .has-conflicts{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+.import-summary .note{margin:8px 0 0}
+:root[data-theme] .grid-scroll.has-background .period-label{
+  background:color-mix(in srgb,var(--md-sys-color-surface) 62%,transparent);
+}
+:root[data-theme] .grid-scroll.has-background .slot.todaycol{background:var(--today-wash)}
+:root[data-theme] .grid-scroll.has-background .empty-tip{
+  background:color-mix(in srgb,var(--md-sys-color-surface) 90%,transparent);
+  border-radius:var(--md-shape-m);padding:10px 12px;
+}
+
+.overlay,.md-picker-overlay,.confirm-overlay{
+  padding-top:var(--sa-top);padding-left:var(--sa-left);padding-right:var(--sa-right);
+}
+.overlay{padding-bottom:var(--sa-keyboard)}
+.sheet:not(:has(.sheet-actions)){padding-bottom:var(--sa-bottom)}
+.md-picker-overlay,.confirm-overlay{
+  padding:calc(12px + var(--sa-top)) max(12px,var(--sa-right))
+    calc(12px + max(var(--sa-bottom),var(--sa-keyboard))) max(12px,var(--sa-left));
+}
+.md-picker-overlay:not(.picker-closing){animation:mdPickerFade 180ms ease-out both}
+.md-time-fields input:focus{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
+#toast{bottom:calc(var(--nav-height) + 10px)}
+button:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
+
+/* Material state layers sit above the existing tonal background. */
+:is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button){
+  background-image:linear-gradient(var(--state-layer,transparent),var(--state-layer,transparent));
+}
+@media(hover:hover){
+  :is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button):hover:not(:disabled){
+    --state-layer:color-mix(in srgb,currentColor 8%,transparent);
+  }
+}
+:is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button):active:not(:disabled){
+  --state-layer:color-mix(in srgb,currentColor 12%,transparent);
+}
+@media(prefers-reduced-motion:reduce){
+  .md-picker-dialog,.md-picker-overlay,.picker-closing .md-picker-dialog,body .md-picker-overlay:not(.picker-closing){animation:none}
+  .fab,.page-heading,.page-heading h1{transition:none}
+}

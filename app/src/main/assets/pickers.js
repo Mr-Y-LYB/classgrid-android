@@ -43,7 +43,7 @@
       actions='<button type="button" class="md-dialog-button" data-picker="cancel">取消</button><button type="button" class="md-dialog-button primary" data-picker="apply-date">确定</button>';
     }else{
       const [hour,minute]=(input.value||'08:00').split(':');
-      body=`<div class="md-time-fields"><label><span>时</span><input id="md-time-hour" type="text" inputmode="numeric" maxlength="2" value="${esc(hour)}" aria-label="小时" autocomplete="off"></label><span class="md-time-colon">:</span><label><span>分</span><input id="md-time-minute" type="text" inputmode="numeric" maxlength="2" value="${esc(minute)}" aria-label="分钟" autocomplete="off"></label></div><p class="md-time-hint">24 小时制</p><p id="md-time-error" class="error" role="alert"></p>`;
+      body=`<div class="md-time-fields"><label><span>时</span><input id="md-time-hour" type="text" inputmode="numeric" enterkeyhint="next" maxlength="2" value="${esc(hour)}" aria-label="小时" autocomplete="off"></label><span class="md-time-colon">:</span><label><span>分</span><input id="md-time-minute" type="text" inputmode="numeric" enterkeyhint="done" maxlength="2" value="${esc(minute)}" aria-label="分钟" autocomplete="off"></label></div><p class="md-time-hint">24 小时制</p><p id="md-time-error" class="error" role="alert"></p>`;
       actions='<button type="button" class="md-dialog-button" data-picker="cancel">取消</button><button type="button" class="md-dialog-button primary" data-picker="apply-time">确定</button>';
     }
     root.innerHTML=`<section class="md-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="md-picker-title"><h2 id="md-picker-title">${esc(title)}</h2><div class="md-picker-body">${body}</div><div class="md-picker-actions">${actions}</div></section>`;
@@ -119,6 +119,17 @@
   document.addEventListener('keydown',e=>{
     if(!active)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}
+    if(e.key==='Enter'&&e.target.id==='md-time-hour'){
+      e.preventDefault();
+      active.root.querySelector('#md-time-minute').focus();
+      active.root.querySelector('#md-time-minute').select();
+      return;
+    }
+    if(e.key==='Enter'&&e.target.id==='md-time-minute'){
+      e.preventDefault();
+      active.root.querySelector('[data-picker=apply-time]').click();
+      return;
+    }
     if(e.key==='Tab'){
       const list=[...active.root.querySelectorAll('button:not(:disabled),input:not(:disabled)')],index=list.indexOf(document.activeElement);
       if(e.shiftKey&&index<=0){e.preventDefault();list.at(-1)?.focus();}else if(!e.shiftKey&&index===list.length-1){e.preventDefault();list[0]?.focus();}

@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.4.1",
-  "body": "# ClassGrid v2.4.1\n\n## v2.4.1 · 2026-12-08\n\n- 修复「更新服务暂不可用（HTTP 404）」：仓库此前为私有，而更新检查走 jsDelivr、raw 与未认证 GitHub API 等无凭据公开通道，对私有仓库一律返回 404，五个源同时失败。仓库已转为公开，各镜像与 Release 资产均已恢复可访问。\n- 更新检查改为并发询问五个镜像：实测 cdn.jsdelivr.net 会整轮超时（每次约 10 秒），而其余四个源都在 1.5 秒内返回；原先串行会让一次检查拖到 8.5 秒且随时可能直接报错。现在第一个源成功后最多再等 2.5 秒收齐更高版本，整体上限 9 秒，实测稳定在 3 秒内。\n- 抽取 pickHighest() 并新增离线测试，覆盖版本号比较、乱序取最高、空源跳过与全源失败四种情况；全源失败时会明确报错，不会误显示「已是最新」。\n\n手动下载（更新提示下载源失败时）：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.4.1.apk\n\nAPK SHA-256：b1eb549164d8db7d919135bafaf5f2b07e0cf024aa152c9f411c714606891f19\n",
+  "tag_name": "v2.5.0",
+  "body": "# ClassGrid v2.5.0\n\n## v2.5.0 · 2026-12-12\n\n- 课表改用单行顶栏，增加今日日期徽标、当前时间线和正在上课的标记，并改善窄屏课程卡片的课名和教室排版。\n- 底部导航加快选中滑块和页面淡入，支持内容从下方滚过的轻玻璃效果。切换页面后保留课表滚动位置。\n- 课程详情分行显示上课时间、教室、教师和周次。下拉抽屉时遮罩会跟随变淡，短距离快甩可收起，未保存的编辑仍会提示确认。\n- 设置支持即时保存。修正跟随系统深色时课程卡片颜色没有同步的问题。亮暗快捷切换加入从触点扩散的动画。\n- 调整 Android 系统栏适配，添加轻触反馈，并整理导入预览与日期、时间选择器。\n\n手动下载镜像：https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.5.0.apk\n\nAPK SHA-256：b1ae1cfd6e151f8f62a5ed06b408c8cea61366d1c00503028e9d6f380a536e3f\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.4.1.apk",
-      "size": 1091627,
-      "digest": "sha256:b1eb549164d8db7d919135bafaf5f2b07e0cf024aa152c9f411c714606891f19",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.4.1/ClassGrid-v2.4.1.apk"
+      "name": "ClassGrid-v2.5.0.apk",
+      "size": 1093475,
+      "digest": "sha256:b1ae1cfd6e151f8f62a5ed06b408c8cea61366d1c00503028e9d6f380a536e3f",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.5.0/ClassGrid-v2.5.0.apk"
     }
   ]
 }

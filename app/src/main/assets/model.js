@@ -39,8 +39,8 @@
   // on-primary-container 与 secondary / secondary-container。深浅两套分开写，
   // 这样切换明暗时不会出现"浅色主色配深色容器"的错配。
   const ACCENTS=[
-    {id:'blue',label:'海蓝',light:{primary:'#006493',onPrimary:'#FFFFFF',container:'#CAE6FF',onContainer:'#001E31',secondary:'#4F616E',secondaryContainer:'#D2E5F5'},
-      dark:{primary:'#91CEFF',onPrimary:'#003350',container:'#004B71',onContainer:'#CAE6FF',secondary:'#B6C9D8',secondaryContainer:'#374956'}},
+    {id:'blue',label:'海蓝',light:{primary:'#1264D8',onPrimary:'#FFFFFF',container:'#DCEAFF',onContainer:'#0B4398',secondary:'#4B607F',secondaryContainer:'#E4EEFF'},
+      dark:{primary:'#A4C8FF',onPrimary:'#052F64',container:'#193E70',onContainer:'#D6E6FF',secondary:'#B9C9E6',secondaryContainer:'#283D59'}},
     {id:'teal',label:'青碧',light:{primary:'#00696B',onPrimary:'#FFFFFF',container:'#97F0F1',onContainer:'#002020',secondary:'#4A6363',secondaryContainer:'#CCE8E7'},
       dark:{primary:'#7BD5D6',onPrimary:'#003737',container:'#004F50',onContainer:'#97F0F1',secondary:'#B1CCCB',secondaryContainer:'#324B4B'}},
     {id:'green',label:'苔绿',light:{primary:'#3C6B32',onPrimary:'#FFFFFF',container:'#BCF1AB',onContainer:'#002201',secondary:'#53634E',secondaryContainer:'#D6E8CC'},

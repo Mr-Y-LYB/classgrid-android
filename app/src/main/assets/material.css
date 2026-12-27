@@ -1,20 +1,7 @@
-/* ==========================================================================
-   ClassGrid · Material Design 3 theme layer
-   --------------------------------------------------------------------------
-   依据：
-   · Android-MD3-Knowledge 知识库（01-Foundations / 02-Components /
-     05-Design-Tokens / 07-Development-Rules），2026-11 版本
-   · 色板由官方 @material/material-color-utilities（CorePalette + 官方
-     tone 映射）从种子色 #006B9A 生成，浅色与深色各一套
-   · 排版用 M3 15 档 Type Scale 中的 9 档；形状用 M3 十档圆角里的
-     {none 0 / xs 4 / s 8 / m 12 / l 16 / xl 28 / full}
-   · 本文件在 style.css 之后加载，负责把全部视觉替换为 M3 语义角色；
-     结构类（布局、动画、交互）仍由 style.css 提供，不改动
-   ========================================================================== */
-
+/* ClassGrid · 分组布局与 Material 控件。用户选定的强调色由 applyAccent 更新。 */
 /* ------------------------------------------------------------------ 1. Tokens */
 :root{
-  --md-sys-color-primary: #006491;
+  --md-sys-color-primary: #1264d8;
   --md-sys-color-on-primary: #ffffff;
   --md-sys-color-primary-container: #c9e6ff;
   --md-sys-color-on-primary-container: #001e2f;
@@ -30,25 +17,29 @@
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #ffdad6;
   --md-sys-color-on-error-container: #410002;
-  --md-sys-color-surface: #f9f9fc;
-  --md-sys-color-on-surface: #191c1e;
+  --md-sys-color-surface: #f2f3f8;
+  --md-sys-color-on-surface: #171a22;
   --md-sys-color-surface-variant: #dde3ea;
-  --md-sys-color-on-surface-variant: #41474d;
+  --md-sys-color-on-surface-variant: #586171;
   --md-sys-color-outline: #71787e;
-  --md-sys-color-outline-variant: #c1c7ce;
+  --md-sys-color-outline-variant: #c8cedb;
   --md-sys-color-surface-dim: #d9dadd;
   --md-sys-color-surface-bright: #f9f9fc;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f3f3f6;
-  --md-sys-color-surface-container: #edeef0;
-  --md-sys-color-surface-container-high: #e7e8eb;
-  --md-sys-color-surface-container-highest: #e2e2e5;
+  --md-sys-color-surface-container-low: #f2f3f8;
+  --md-sys-color-surface-container: #eceef5;
+  --md-sys-color-surface-container-high: #e7ebf4;
+  --md-sys-color-surface-container-highest: #dfe2eb;
   --md-sys-color-inverse-surface: #2e3133;
   --md-sys-color-inverse-on-surface: #f0f0f3;
   --md-sys-color-inverse-primary: #89ceff;
   --md-sys-color-shadow: #000000;
   --md-sys-color-scrim: #000000;
   --md-sys-color-surface-tint: #006491;
+
+  --group:#fff;
+  --separator:#e1e4ed;
+  --popup:#fcfcff;
 
   /* M3 shape scale */
   --md-shape-none:0px; --md-shape-xs:4px; --md-shape-s:8px; --md-shape-m:12px;
@@ -83,19 +74,22 @@
   --md-sys-color-on-error: #690005;
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
-  --md-sys-color-surface: #111416;
-  --md-sys-color-on-surface: #e2e2e5;
+  --md-sys-color-surface: #0d1016;
+  --md-sys-color-on-surface: #f1f3fa;
   --md-sys-color-surface-variant: #41474d;
-  --md-sys-color-on-surface-variant: #c1c7ce;
+  --md-sys-color-on-surface-variant: #aeb9cd;
   --md-sys-color-outline: #8b9197;
   --md-sys-color-outline-variant: #41474d;
   --md-sys-color-surface-dim: #111416;
   --md-sys-color-surface-bright: #37393c;
-  --md-sys-color-surface-container-lowest: #0c0e11;
-  --md-sys-color-surface-container-low: #191c1e;
-  --md-sys-color-surface-container: #1d2022;
-  --md-sys-color-surface-container-high: #282a2d;
-  --md-sys-color-surface-container-highest: #333537;
+  --md-sys-color-surface-container-lowest: #181d26;
+  --md-sys-color-surface-container-low: #161b24;
+  --md-sys-color-surface-container: #1e2430;
+  --md-sys-color-surface-container-high: #262e3d;
+  --md-sys-color-surface-container-highest: #303a4a;
+  --group:#1b212c;
+  --separator:#303745;
+  --popup:#222a37;
   --md-sys-color-inverse-surface: #e2e2e5;
   --md-sys-color-inverse-on-surface: #2e3133;
   --md-sys-color-inverse-primary: #006491;
@@ -149,54 +143,63 @@
   --sa-keyboard:0px;
   --bottom-padding:max(12px,var(--sa-bottom));
   --nav-height:calc(64px + var(--bottom-padding));
-  --bar-surface:color-mix(in srgb,var(--md-sys-color-primary) 2%,var(--md-sys-color-surface));
-  --bar-raised:color-mix(in srgb,var(--md-sys-color-primary) 4%,var(--md-sys-color-surface-container-low));
-  --grid-axis:42px;
-  --grid-gutter:8px;
+  --bar-surface:var(--md-surface);
+  --bar-raised:var(--md-surface);
+  --grid-axis:39px;
+  --grid-gutter:0px;
   --grid-rule:color-mix(in srgb,var(--md-sys-color-outline-variant) 40%,transparent);
   --today-wash:color-mix(in srgb,var(--md-sys-color-primary) 5%,transparent);
-  --now-track:color-mix(in srgb,var(--md-sys-color-primary) 32%,transparent);
 }
 .shell{
   padding:max(0px,var(--sa-top)) var(--sa-right) 0 var(--sa-left);
   height:calc(100dvh - var(--sa-keyboard));
 }
-.shell{background:var(--bar-surface)}
-.shell[data-page=home]:has(.home-content.scrolled){background:var(--bar-raised)}
-.schedule-bar{
-  min-height:64px;padding:0 8px 0 12px;display:flex;align-items:center;gap:4px;
-  background:var(--bar-surface);flex:none;
+.schedule-bar{flex:none;padding:0 16px}
+.page-intro{
+  display:flex;align-items:center;gap:10px;min-height:96px;
+  padding:18px 2px 14px;
 }
-.scrolled .schedule-bar,.scrolled .weekday-row{background:var(--bar-raised)}
-.schedule-title,.schedule-week,.schedule-icon{
-  border:0;color:var(--md-sys-color-on-surface);border-radius:var(--md-shape-full);
-  background-color:transparent;
+.heading-copy{flex:1;min-width:0}
+.page-caption{font-size:13px;font-weight:550;line-height:18px;color:var(--md-muted);margin-bottom:2px}
+.page-intro h1{margin:0;font-size:32px;line-height:40px;font-weight:720;letter-spacing:-.7px;flex:none}
+.title-line{display:flex;align-items:center;gap:10px}
+.schedule-title,.schedule-week,.schedule-icon,.schedule-today,.fab{
+  border:0;background-color:transparent;color:var(--md-text);border-radius:var(--md-shape-full);
+  min-height:44px;position:relative;
 }
 .schedule-title{
-  display:flex;align-items:center;gap:2px;min-height:44px;min-width:0;flex:1;
-  padding:0 4px 0 6px;text-align:start;font-size:20px;font-weight:560;
+  display:flex;align-items:center;gap:3px;min-width:0;margin-block:-2px;
+  padding:2px 2px 0 3px;text-align:start;color:var(--md-muted);font-size:14px;font-weight:500;
 }
 .table-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
-.schedule-title svg{width:17px;height:17px;flex:none;color:var(--md-sys-color-on-surface-variant)}
-.schedule-actions{display:flex;align-items:center;flex:none}
-.schedule-icon{
-  display:grid;place-items:center;position:relative;padding:0;width:40px;height:44px;
-  color:var(--md-sys-color-on-surface-variant);
+.schedule-title svg{width:16px;height:16px;flex:none}
+.schedule-icon,.fab{display:grid;place-items:center;padding:0;width:44px;height:44px;flex:none}
+.schedule-icon svg,.fab svg{width:22px;height:22px}
+.quick-theme,.fab{margin-top:8px;color:var(--md-primary);background-color:var(--group)}
+.fab{color:var(--md-on-primary);background-color:var(--md-primary)}
+.fab svg{width:25px;height:25px}
+.shell:not([data-page=home]) .fab{visibility:hidden}
+.schedule-actions{
+  display:grid;grid-template-columns:44px 1fr 44px minmax(54px,auto);gap:4px;
+  align-items:center;padding:4px;background:var(--group);border-radius:18px;
 }
-.schedule-icon:disabled{opacity:.38}
-.schedule-icon svg{width:21px;height:21px}
+.schedule-actions .schedule-icon:disabled{opacity:.32}
 .schedule-week{
-  min-width:62px;min-height:34px;padding:0 8px;white-space:nowrap;
-  background-color:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
-  font-size:12px;font-weight:600;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  white-space:nowrap;gap:1px;padding:0 6px;border-radius:14px;
 }
-.schedule-today span{position:absolute;left:0;right:0;top:23px;font-size:8px;line-height:8px;font-weight:650}
-.schedule-today:not(:disabled){color:var(--md-sys-color-primary)}
-.schedule-week,.schedule-today,.weekday-row,.period-label,.now-line,.event-meta,.md-calendar-grid,.md-time-fields{font-variant-numeric:tabular-nums}
+.schedule-week strong{font-size:16px;line-height:21px;font-weight:660}
+.schedule-week small{font-size:12px;line-height:16px;color:var(--md-muted)}
+.schedule-today{
+  font-size:14px;font-weight:600;color:var(--md-primary);padding:0 12px;
+  background-color:var(--md-sys-color-secondary-container);
+}
+.schedule-today:disabled{background-color:transparent;opacity:1}
+.schedule-week,.schedule-today,.weekday-row,.period-label,.event-meta,.md-calendar-grid,.md-time-fields{font-variant-numeric:tabular-nums}
 .weekday-row,.timetable{display:grid;grid-template-columns:var(--grid-axis) repeat(7,minmax(0,1fr));padding-inline:var(--grid-gutter)}
 .weekday-row{
-  flex:none;height:58px;background:var(--bar-surface);
-  border-bottom:1px solid var(--grid-rule);color:var(--md-sys-color-on-surface-variant);
+  flex:none;height:57px;margin-inline:10px;color:var(--md-muted);
+  background:var(--bar-surface);
 }
 .month-label{align-self:center;text-align:center;font-size:10px}
 .weekday-row .day{display:grid;justify-items:center;align-content:center;gap:3px}
@@ -207,8 +210,11 @@
 }
 .weekday-row .today b{color:var(--md-sys-color-primary);font-weight:700}
 .weekday-row .today span{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);font-weight:650}
-.grid-scroll,.timetable{background:var(--md-sys-color-surface)}
-.timetable{grid-auto-rows:72px;padding-bottom:20px}
+.grid-scroll{margin-inline:10px;border-radius:16px 16px 0 0;background:var(--group);container-type:size}
+.timetable{
+  background:var(--group);padding-bottom:20px;
+  grid-auto-rows:clamp(66px,calc((100cqh - var(--nav-height)) / 8),72px);
+}
 .period-label,.slot{border-bottom:1px solid var(--grid-rule)}
 .slot{border-inline-end:1px solid color-mix(in srgb,var(--md-sys-color-outline-variant) 20%,transparent)}
 .slot.period-break{border-top:1px solid var(--grid-rule)}
@@ -217,13 +223,6 @@
 .period-label b{font-size:12px;line-height:15px;font-weight:600}
 .period-label small{font-size:9px;line-height:11px;white-space:nowrap}
 .period-label .period-end{opacity:.78}
-.now-line{
-  position:absolute;inset-inline:0;height:1px;pointer-events:none;z-index:2;
-  background:linear-gradient(var(--now-track),var(--now-track)) center / calc(100% - 2 * var(--grid-gutter)) 1px no-repeat;
-}
-.now-line::before,.now-line::after{content:'';position:absolute;background:var(--md-sys-color-primary)}
-.now-line::before{left:calc(var(--now-left) - 4px);top:-3px;width:8px;height:8px;border-radius:50%}
-.now-line::after{left:var(--now-left);top:0;width:var(--now-width);height:2px}
 .empty-tip{
   display:flex;flex-direction:column;align-items:center;gap:6px;top:88px;
   left:var(--grid-axis);right:var(--grid-gutter);padding:0 16px;text-align:center;pointer-events:none;
@@ -235,17 +234,14 @@
 /* --------------------------------------------------------- 6. Course cards */
 /* 底色与文字由 app.js 按课程色算出「容器色 / 容器上文字」，这里只管几何 */
 .course-card{
-  --card-inline-padding:5px;
-  border-radius:10px;padding:6px var(--card-inline-padding);gap:3px;border:0;font-weight:400;
+  --card-inline-padding:3px;
+  top:2px;height:calc(100% - 4px);
+  border-radius:8px;padding:6px var(--card-inline-padding);gap:3px;border:0;font-weight:400;
   background-color:var(--card-bg);color:var(--card-fg);
-  box-shadow:inset 2px 0 color-mix(in srgb,var(--card-fg) 44%,transparent),
-    inset 0 0 0 1px var(--card-line);
   display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;
   transition:transform var(--md-dur-short) var(--md-ease-standard);
 }
 .course-card:active{transform:scale(.97)}
-/* 名称在上、教室贴底：所有方块共用同一套内边距、行距与 3px 间距，
-   字号只在名称放不下时统一下调，排布结构不随内容变化。 */
 .course-card strong{
   display:block;flex:none;overflow:hidden;
   font-size:13px;line-height:16px;font-weight:600;letter-spacing:.1px;
@@ -259,14 +255,15 @@
 }
 .course-card.change-marker .course-room,
 .course-card.change-marker>span{margin-top:0}
+.course-room .room-number{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .course-card .room-more{
   font-style:normal;font-size:9px;line-height:1;font-weight:500;
   margin-left:1px;letter-spacing:0;opacity:.62;white-space:nowrap;
 }
 .course-card .week-badge{
   inset-inline:var(--card-inline-padding);bottom:5px;padding:1px 0;border-radius:var(--md-shape-full);
-  border:0;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;
-  font-size:9px;line-height:12px;font-weight:500;letter-spacing:.2px;opacity:.75;text-shadow:none;
+  border:0;background:rgba(0,0,0,.18);color:inherit;
+  font-size:9px;line-height:12px;font-weight:600;letter-spacing:.2px;opacity:1;text-shadow:none;
 }
 .course-card.current-course{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
 .course-card.conflict{outline:2px solid var(--md-sys-color-error);outline-offset:-2px}
@@ -280,15 +277,15 @@
 /* --------------------------------------------------- 7. Navigation bar + FAB */
 /* M3 navigation bar：80dp 高、指示器 64×32、图标 24dp、标签 labelMedium */
 .bottom{
-  --nav-solid:var(--md-sys-color-surface-container);
-  --glass-coverage:78%;
+  --nav-solid:var(--group);
+  --glass-coverage:92%;
   position:absolute;bottom:0;left:var(--sa-left);right:var(--sa-right);z-index:3;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   height:var(--nav-height);padding:8px 8px var(--bottom-padding);
   background:var(--nav-solid);border:0;gap:0;align-items:start;
   box-shadow:inset 0 1px color-mix(in srgb,var(--md-sys-color-outline-variant) 56%,transparent);
 }
-:root[data-theme=dark] .bottom{--glass-coverage:82%}
+:root[data-theme=dark] .bottom{--glass-coverage:94%}
 @supports (backdrop-filter:blur(10px)) and (background-color:color-mix(in srgb,white,transparent)){
   .bottom{
     --glass-tint:color-mix(in srgb,var(--md-sys-color-primary) 4%,var(--nav-solid));
@@ -327,8 +324,8 @@
 }
 :root[data-theme] .navbtn .nav-icon-on{opacity:0;transform:scale(.94)}
 :root[data-theme] .navbtn .nav-icon-off{opacity:1;transform:scale(1)}
-:root[data-theme] .navbtn.selected{color:var(--md-sys-color-on-surface);font-weight:500}
-:root[data-theme] .navbtn.selected .nav-icon-wrap{background:transparent;color:var(--md-sys-color-on-secondary-container)}
+:root[data-theme] .navbtn.selected{color:var(--md-primary)}
+:root[data-theme] .navbtn.selected .nav-icon-wrap{color:var(--md-primary)}
 :root[data-theme] .navbtn.selected .nav-icon-on{opacity:1;transform:scale(1)}
 :root[data-theme] .navbtn.selected .nav-icon-off{opacity:0;transform:scale(.94)}
 /* Keep press feedback subtle on the primary navigation. */
@@ -336,38 +333,45 @@
 :root[data-theme] .navbtn:active .nav-icon-wrap{background:var(--md-sys-color-surface-container-highest)}
 :root[data-theme] .navbtn span{font-size:12px;line-height:16px;letter-spacing:.5px;font-weight:500}
 
-/* Floating action exists only on the timetable. */
-.fab{
-  position:absolute;right:calc(16px + var(--sa-right));bottom:calc(var(--nav-height) + 16px);
-  width:56px;height:56px;border:0;border-radius:var(--md-shape-l);
-  background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
-  box-shadow:var(--md-elev-3);display:grid;place-items:center;z-index:4;
-  transition:opacity 150ms var(--md-ease-standard),transform 200ms var(--md-ease-emphasized),visibility 150ms;
-}
-.fab svg{width:24px;height:24px}
-.fab:active{box-shadow:var(--md-elev-1);transform:scale(.96)}
-.shell:not([data-page=home]) .fab,body.dialog-open .fab,body.picker-open .fab{
-  opacity:0;transform:scale(.8);pointer-events:none;visibility:hidden;
-}
-
 .main-page{flex:1;min-height:0;display:flex;flex-direction:column}
 .home-content,.main-page{isolation:isolate}
 .main-page .page-body{
-  --page-gutter:18px;flex:1;min-height:0;
-  padding:0 var(--page-gutter) calc(24px + var(--nav-height));scrollbar-width:none;
+  --page-gutter:16px;flex:1;min-height:0;
+  padding:0 var(--page-gutter) calc(16px + var(--nav-height));scrollbar-width:none;
 }
 .page-heading{
-  position:sticky;top:-36px;z-index:5;min-height:88px;display:flex;align-items:flex-end;
-  margin:0 calc(-1 * var(--page-gutter)) 10px;padding:0 var(--page-gutter) 10px;
-  background:var(--bar-surface);transition:background-color 160ms var(--md-ease-standard);
+  position:sticky;top:-24px;z-index:5;
+  margin:0 calc(-1 * var(--page-gutter)) 8px;
+  padding-inline:calc(var(--page-gutter) + 5px);
+  background:var(--bar-surface);
 }
-.page-heading h1{
-  font-size:32px;line-height:36px;margin:0;font-weight:450;color:var(--md-sys-color-on-surface);
-  transform-origin:left bottom;transition:transform 180ms var(--md-ease-standard);
+.page-heading.subpage{
+  top:0;min-height:72px;padding:12px var(--page-gutter);gap:8px;
 }
-.page-body.scrolled .page-heading{background:var(--bar-raised)}
-.page-body.scrolled h1{transform:scale(.69)}
-
+.subpage h1{font-size:23px;line-height:30px;font-weight:650}
+.back-to-settings{color:var(--md-primary);margin-left:-6px}
+.page-heading h1{transform-origin:left center;transition:transform 180ms var(--md-ease-standard)}
+.page-body.scrolled .page-heading{box-shadow:0 1px var(--separator)}
+.page-body.scrolled .page-caption{visibility:hidden}
+.page-body.scrolled .page-heading:not(.subpage) h1{transform:scale(.79)}
+@media(max-height:670px){
+  .page-intro{min-height:72px;padding-block:8px}
+  .page-intro h1{font-size:27px;line-height:32px}
+  .page-heading{top:-8px}
+  .page-heading.subpage{top:0;min-height:60px}
+  .subpage h1{font-size:21px}
+  .weekday-row{height:50px}
+}
+@media(max-height:440px){
+  .page-intro{min-height:48px;padding-block:2px}
+  .page-caption{display:none}
+  .quick-theme,.fab{margin:0}
+  .page-heading{top:0}
+  .schedule-bar{display:flex;gap:8px;align-items:center;padding-block:4px}
+  .schedule-bar .page-intro{flex:1;min-width:0}
+  .schedule-actions{grid-template-columns:44px auto 44px 54px}
+  .weekday-row{height:44px}
+}
 /* ------------------------------------------------------------- 9. Sheets */
 .sheet-scrim{
   position:absolute;inset:0;pointer-events:none;background:var(--md-scrim);
@@ -394,13 +398,27 @@
   border-radius:var(--md-shape-xl) var(--md-shape-xl) 0 0;box-shadow:var(--md-elev-2);
   max-height:min(900px,calc(100dvh - var(--sa-top) - var(--sa-keyboard) - 12px));
 }
-.sheet-head{padding:24px 24px 10px;min-height:0;gap:8px;align-items:center;justify-content:flex-start}
-.sheet-head h2{font-size:22px;line-height:28px;font-weight:500;letter-spacing:0;color:var(--md-sys-color-on-surface);flex:1;min-width:0;text-align:left}
-.sheet-body{padding:8px 24px 20px;min-height:0}
+.sheet-head{padding:28px 20px 12px;min-height:0;gap:8px;align-items:center;justify-content:flex-start;border:0}
+.sheet-head h2{font-size:22px;line-height:29px;font-weight:650;letter-spacing:0;flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.sheet-body{padding:8px 20px 20px;min-height:0}
 .sheet-actions{
-  padding:12px 24px max(16px,var(--sa-bottom));gap:8px;
-  border-top:1px solid var(--md-sys-color-outline-variant);
+  padding:12px 20px max(16px,var(--sa-bottom));gap:10px;
+  border-top:1px solid var(--separator);
 }
+.sheet-actions .button{flex-basis:auto}
+.sheet-actions .button.fill{flex-basis:0}
+.sheet .error:empty{display:none}
+.week-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.week-option{
+  border-radius:16px;min-height:60px;border:1.5px solid transparent;
+  background:var(--group);color:var(--md-text);display:grid;place-content:center;gap:3px;
+}
+.week-option strong{font-size:17px;line-height:21px}
+.week-option small{font-size:12px;color:var(--md-muted)}
+.week-option[aria-current]{border-color:var(--md-primary)}
+.week-option[aria-current] small{color:var(--md-primary)}
+.week-option[aria-pressed=true]{background:var(--md-primary);color:var(--md-on-primary)}
+.week-option[aria-pressed=true] small{color:inherit}
 .sheet-handle{background:var(--md-sys-color-on-surface-variant)!important;opacity:.4;width:32px;left:calc(50% - 16px);height:4px;border-radius:var(--md-shape-full)}
 .sheet-back{order:-1;margin-left:-8px}
 .sheet-head .sheet-back+h2{margin-left:0}
@@ -410,14 +428,14 @@
 
 /* ---------------------------------------------------------- 10. Buttons */
 :root[data-theme] .button{
-  background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
-  border-radius:var(--md-shape-full);min-height:40px;height:auto;padding:10px 24px;
-  font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;box-shadow:none;
+  background:var(--md-sys-color-secondary-container);color:var(--md-primary);
+  border-radius:var(--md-shape-full);min-height:46px;height:auto;padding:10px 16px;
+  font-size:15px;line-height:22px;font-weight:600;letter-spacing:.1px;box-shadow:none;
 }
 :root[data-theme] .button.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
 :root[data-theme] .button.danger{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
 :root[data-theme] .button.small{
-  min-height:32px;padding:6px 14px;font-size:12px;line-height:16px;font-weight:500;
+  min-height:40px;padding:8px 12px;font-size:12px;line-height:16px;font-weight:500;
   background:transparent;color:var(--md-sys-color-primary);border:1px solid var(--md-sys-color-outline);
 }
 :root[data-theme] .button.small:active{background:var(--md-sys-color-primary-container)}
@@ -449,7 +467,7 @@
 :root[data-theme] .period-row input,
 :root[data-theme] .panel-card .field input{
   background:var(--md-sys-color-surface-container-lowest);color:var(--md-sys-color-on-surface);
-  border:1px solid var(--md-sys-color-outline);border-radius:var(--md-shape-xs);
+  border:1px solid var(--md-line);border-radius:12px;
   min-height:52px;padding:14px 16px;font-size:16px;line-height:24px;letter-spacing:.5px;
 }
 :root[data-theme] .field input::placeholder,
@@ -464,8 +482,7 @@
 /* -------------------------------------------------- 13. Panels / lists */
 :root[data-theme] .panel-card,
 :root[data-theme] .session,
-:root[data-theme] .settings-list,
-:root[data-theme] .preview-item{
+:root[data-theme] .settings-list{
   background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);
   border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-shape-l);
 }
@@ -550,133 +567,148 @@
 :root[data-theme] .check-row.note-row{justify-content:center;color:var(--md-sys-color-on-surface-variant)}
 :root[data-theme] .reminder-hint{margin:10px 0 0;font-size:11px;line-height:16px}
 
-/* 分段按钮：容器底色 + 选中胶囊，不用描边（描边叠圆角会出高光边） */
-:root[data-theme] .settings-tabs,
+/* 外观、提醒和导入方式共用分段按钮。 */
 :root[data-theme] .segmented{
   border:0;border-radius:var(--md-shape-full);
   padding:3px;background:var(--md-sys-color-surface-container-high);gap:2px;
 }
-:root[data-theme] .settings-tabs button,
 :root[data-theme] .segmented label{
-  color:var(--md-sys-color-on-surface-variant);min-height:36px;border-radius:var(--md-shape-full);
-  font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;background:transparent;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;gap:6px;
+  color:var(--md-sys-color-on-surface-variant);min-height:40px;border-radius:var(--md-shape-full);
+  font-size:14px;line-height:18px;font-weight:500;background:transparent;
   border:0;transition:background-color 150ms var(--md-ease-standard),color 150ms var(--md-ease-standard);
 }
-:root[data-theme] .settings-tabs button.selected,
 :root[data-theme] .segmented label:has(input:checked){
-  color:var(--md-sys-color-on-secondary-container);background:var(--md-sys-color-secondary-container);
-  box-shadow:none;border:0;
+  color:var(--md-on-container);background:var(--md-container);
+  font-weight:650;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--md-primary) 28%,transparent);border:0;
 }
-:root[data-theme] .settings-tabs button+button,
+.segmented label:has(input:focus-visible){outline:2px solid var(--md-primary);outline-offset:-2px}
+@media(min-width:365px){
+  .segmented label:has(input:checked)::before{
+    content:'';width:10px;height:5px;margin-top:-3px;border:solid currentColor;
+    border-width:0 0 2px 2px;transform:rotate(-45deg);flex:none;
+  }
+}
 :root[data-theme] .segmented label+label{border-left:0}
 
-/* -------------------------------------------------------- 14. Import page */
-:root[data-theme] .import-sources,
-:root[data-theme] .import-files{
-  background:var(--md-sys-color-surface-container-low);border:1px solid var(--md-sys-color-outline-variant);
-  border-radius:var(--md-shape-l);overflow:hidden;
+/* Import and settings share the same grouped rows. */
+.group-title{
+  font-size:13px;line-height:19px;color:var(--md-muted);
+  font-weight:560;margin:22px 12px 8px;
 }
-:root[data-theme] .import-page .import-source{
-  min-height:72px;background:transparent;color:var(--md-sys-color-on-surface);padding:16px;border:0;
+.group-title:first-child{margin-top:4px}
+.group-footnote{font-size:12px;color:var(--md-muted);margin:9px 12px 0;line-height:1.55}
+:root[data-theme] .grouped-list,:root[data-theme] .settings-group,:root[data-theme] .settings-page .panel-card{
+  display:block;border:0;border-radius:18px;overflow:hidden;background:var(--group);
 }
-:root[data-theme] .import-page .import-source+.import-source,
-:root[data-theme] .import-page .import-template{border-top:1px solid var(--md-sys-color-outline-variant)}
-:root[data-theme] .import-page .source-icon,
-:root[data-theme] .source-icon.file,
-:root[data-theme] .source-icon.globe{
-  width:44px;height:44px;border-radius:var(--md-shape-m);
-  background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);
+:root[data-theme] .grouped-list .list-option{
+  display:flex;position:relative;align-items:center;width:100%;gap:12px;
+  min-height:60px;padding:11px 15px;text-align:left;
+  color:var(--md-text);background:transparent;border:0;border-radius:0;box-shadow:none;
+  font-size:16px;line-height:22px;font-weight:520;
 }
-:root[data-theme] .source-copy strong{font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
-:root[data-theme] .source-copy small,
-:root[data-theme] .import-section-label,
-:root[data-theme] .import-help,
-:root[data-theme] .version{color:var(--md-sys-color-on-surface-variant)}
-.import-section-label{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;margin:8px 4px 10px}
-.import-section-label:not(:first-child){margin-top:24px}
-:root[data-theme] .import-page .import-template{
-  background:transparent;color:var(--md-sys-color-primary);min-height:72px;padding:14px 16px;
-  font-size:12px;line-height:16px;gap:12px;text-align:left;font-weight:400;
+.grouped-list>.list-option+.list-option::after{
+  content:"";position:absolute;top:0;left:61px;right:0;height:1px;background:var(--separator);
 }
-.import-template .template-copy strong{font-size:14px;line-height:20px;font-weight:500;color:var(--md-sys-color-on-surface)}
-.import-template .template-copy small{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
-.import-template .template-download{
-  display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;
-  width:44px;border-radius:var(--md-shape-full);
-  background-color:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);
-  font-size:13px;line-height:18px;font-weight:500;
+.grouped-list .row-label{flex:1;min-width:0}
+.grouped-list .list-option>small{font-size:13px;color:var(--md-muted);font-weight:400;white-space:nowrap}
+.grouped-list .list-option>svg{width:18px;height:18px;color:var(--md-muted);opacity:.65;flex:none}
+:root[data-theme] .grouped-list :is(.import-source,.import-template,.table-summary){min-height:78px}
+.tile-icon{
+  width:34px;height:34px;display:grid;place-items:center;border-radius:10px;
+  background:var(--md-primary);color:var(--md-on-primary);flex:none;
 }
-.import-template .template-download svg{width:18px;height:18px;color:inherit}
-:root[data-theme] .import-template .source-icon svg{width:22px;height:22px;color:inherit}
-:root[data-theme] .import-page .import-help{margin:16px 4px 0;text-align:left;font-size:11px;line-height:16px;letter-spacing:.5px}
-
-/* ------------------------------------------------- 15. Editors / previews */
-:root[data-theme] .course-editor-sheet{background:var(--md-sys-color-surface-container-low)}
-.course-editor-sheet .sheet-head{padding:24px 24px 8px;min-height:0;border-bottom:0}
-.course-editor-sheet .sheet-head h2{font-size:22px;line-height:28px;font-weight:500}
-.course-editor-sheet .sheet-body{padding-top:4px;padding-bottom:20px}
-.course-basics{gap:16px;margin:0 0 24px;display:flex;flex-direction:column;}
-.course-name-row{grid-template-columns:minmax(0,1fr) 52px;gap:10px;align-items:center;display:grid;}
-.course-editor-sheet #course-form .field{position:relative;gap:0;margin:0 0 16px;min-width:0}
+.tile-icon svg,.import-page .list-option .tile-icon svg{width:20px;height:20px;color:inherit}
+.tile-icon.timetable{width:46px;height:46px;background:var(--md-sys-color-secondary-container);color:var(--md-primary);border-radius:14px}
+.tile-icon.timetable svg{width:25px;height:25px}
+.tile-icon.clock,.tile-icon.template{background:#477da9;color:#fff}
+.tile-icon.image{background:#8565b8;color:white}
+.tile-icon.alarm{background:#c57727;color:white}
+.tile-icon.data{background:#42866d;color:white}
+.tile-icon.update{background:#5379ab;color:white}
+.tile-icon.file{background:#3f8293;color:white}
+.tile-icon.message{background:#6c75a1;color:white}
+.grouped-list .source-copy,.grouped-list .template-copy{gap:3px}
+.grouped-list :is(.source-copy,.template-copy) strong{
+  font-size:16px;font-weight:600;line-height:23px;color:var(--md-text);overflow-wrap:anywhere;
+}
+.grouped-list .table-summary strong{font-size:18px;line-height:25px}
+.grouped-list :is(.source-copy,.template-copy) small{font-size:13px;line-height:18px;color:var(--md-muted);font-weight:400}
+.import-page .template-download{
+  display:flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:44px;
+  padding-inline:14px;border-radius:var(--md-shape-full);
+  background-color:var(--md-sys-color-secondary-container);color:var(--md-primary);font-size:14px;font-weight:600;
+}
+.import-page .template-download svg{width:17px;height:17px;color:inherit}
+@media(max-width:350px){
+  :root[data-theme] .grouped-list .list-option{gap:9px;padding-inline:12px;font-size:15px}
+  .grouped-list>.list-option+.list-option::after{left:55px}
+  .grouped-list :is(.source-copy,.template-copy) small{font-size:12px}
+  .import-page .template-download{padding-inline:12px}
+  .template-download svg{display:none}
+}
+/* Course info and each meeting are independently editable groups. */
+.course-editor-sheet .sheet-head{padding:27px 20px 12px;border:0}
+.course-editor-sheet .sheet-body{padding:0 16px 20px}
+.course-basics,.course-editor-sheet #course-form .session{
+  display:block;background:var(--group);border:0;border-radius:18px;padding:0 14px;
+}
+.course-name-row{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:10px;padding-block:3px}
+.course-basics>.field,.session>.field,.session>.row{border-top:1px solid var(--separator)}
+.course-editor-sheet #course-form .field{
+  position:relative;gap:0;margin:0;min-width:0;
+}
 .course-editor-sheet #course-form .field>label{
-  position:absolute;top:10px;left:16px;right:12px;font-size:11px;line-height:16px;
-  font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);
-  pointer-events:none;z-index:1;overflow:hidden;white-space:nowrap;
-  transition:top var(--md-dur-short) var(--md-ease-standard),
-             font-size var(--md-dur-short) var(--md-ease-standard),
-             color var(--md-dur-short) var(--md-ease-standard);
+  position:absolute;top:7px;left:4px;width:max-content;font-size:12px;line-height:16px;
+  font-weight:500;color:var(--md-muted);pointer-events:none;z-index:1;white-space:nowrap;
+  transition:transform 160ms var(--md-ease-standard),color 160ms var(--md-ease-standard);transform-origin:left center;
 }
-/* 空值且未聚焦：label 落回输入框中部（M3 filled field 空态） */
-.course-editor-sheet #course-form .field.is-empty>label{
-  top:16px;font-size:16px;line-height:24px;letter-spacing:.5px;font-weight:400;
+.course-editor-sheet #course-form .field.is-empty>label{transform:translateY(13px) scale(1.28)}
+.course-editor-sheet #course-form .field:focus-within>label{color:var(--md-primary)}
+:root[data-theme] .course-editor-sheet #course-form .field>:is(input,select,.md-control-trigger){
+  height:56px;min-height:56px;padding:23px 4px 5px;
+  border:0;border-radius:0;background:transparent;color:var(--md-text);
+  font-size:16px;line-height:24px;letter-spacing:0;gap:2px;
 }
-:root[data-theme] .course-editor-sheet #course-form .field>input,
-:root[data-theme] .course-editor-sheet #course-form .field>select,
-:root[data-theme] .course-editor-sheet #course-form .session .field>input,
-:root[data-theme] .course-editor-sheet #course-form .session .field>select,
-:root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger{
-  height:56px;min-height:56px;padding:24px 16px 6px;
-  border:0;border-bottom:1px solid var(--md-sys-color-outline);
-  border-radius:var(--md-shape-xs) var(--md-shape-xs) 0 0;
-  background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface);
-  font-size:16px;line-height:24px;letter-spacing:.5px;
-}
-:root[data-theme] .course-editor-sheet #course-form .field>input:focus,
-:root[data-theme] .course-editor-sheet #course-form .field>select:focus,
-:root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger[aria-expanded=true]{
-  box-shadow:inset 0 -2px 0 var(--md-sys-color-primary);border-bottom-color:var(--md-sys-color-primary);
+:root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger{color:var(--md-primary)}
+.course-editor-sheet .md-control-trigger svg{width:16px;height:16px;color:inherit}
+:root[data-theme] .course-editor-sheet #course-form .field>:is(input:focus,.md-control-trigger[aria-expanded=true]){
+  box-shadow:inset 0 -2px var(--md-primary);outline:0;
 }
 .course-editor-sheet .course-name-row .color-ring{
-  width:48px;height:48px;min-height:48px;padding:3px;align-self:center;box-shadow:none;
-  /* style.css 里为 flex-end 布局留的 margin-bottom 会把色环顶高，这里必须归零，
-     否则色环圆心比输入框低 5px、行高被撑到 58px */
-  margin:0;
-  border:1px solid var(--md-sys-color-outline-variant);
+  width:48px;height:48px;min-height:48px;align-self:center;margin:0;padding:4px;box-shadow:none;border:0;
 }
-.course-editor-sheet .course-name-row .color-ring span{border:3px solid var(--md-sys-color-surface-container-low);box-shadow:none}
-.course-time-heading{gap:8px;margin:0 0 12px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;align-items:center;display:flex;}
-.course-time-heading svg{width:20px;height:20px;color:var(--md-sys-color-primary)}
-:root[data-theme] .course-editor-sheet .session{
-  padding:16px 16px 0;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-shape-l);
-  background:var(--md-sys-color-surface-container);margin:0 0 12px;
+.course-editor-sheet .course-name-row .color-ring span{border:3px solid var(--group);box-shadow:none}
+.course-editor-sheet #course-form .session{margin:20px 0 12px}
+.course-editor-sheet .session-head{height:43px;margin:0 0 0 4px;font-size:14px;font-weight:600}
+.session-controls{display:flex;margin-right:-7px}
+.course-editor-sheet .session .row{gap:10px}
+.course-editor-sheet .session>.row{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
+.session .week-fields>.s-week-range{display:contents}
+.session .s-week-custom{grid-column:2/-1;min-width:0}
+.session .field input[type=number]{appearance:textfield}
+.session input::-webkit-inner-spin-button{appearance:none}
+:root[data-theme] .session-head .session-controls .button{
+  min-height:42px;padding:6px 10px;border:0;background:transparent;color:var(--md-primary);font-size:14px;
 }
-.course-editor-sheet .session .row{gap:12px}
-:root[data-theme] .course-editor-sheet .session-head .button{
-  background:transparent;color:var(--md-sys-color-error);min-height:32px;padding:6px 12px;font-size:12px;border:0;
-}
+:root[data-theme] .session-controls .button[data-action=remove-session]{color:var(--md-error)}
 :root[data-theme] .course-editor-sheet .add-session-button{
   width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
-  border:1px solid var(--md-sys-color-outline);background:transparent;color:var(--md-sys-color-primary);
-  min-height:40px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;border-radius:var(--md-shape-full);
+  border:1px solid var(--md-line);background:transparent;color:var(--md-primary);
+  min-height:46px;font-size:15px;font-weight:550;
 }
 .add-session-button svg{width:18px;height:18px}
-.course-editor-sheet .sheet-actions .button{min-height:40px;font-size:14px;line-height:20px}
-
+@media(max-width:350px){
+  .course-editor-sheet .sheet-body{padding-inline:12px}
+  .course-basics,.course-editor-sheet #course-form .session{padding-inline:10px}
+  .course-editor-sheet .session .row{gap:7px}
+  :root[data-theme] .course-editor-sheet #course-form .session .field>.md-control-trigger{font-size:14px}
+}
 /* 颜色选择器 */
 :root[data-theme] .color-picker{background:transparent}
 .color-picker-title{font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant);margin-bottom:12px}
 .color-field{border-radius:var(--md-shape-m)}
-.color-sample{height:52px;width:60px;border-radius:var(--md-shape-m);border:1px solid var(--md-sys-color-outline-variant)}
+.color-sample{height:54px;width:60px;border-radius:var(--md-shape-m);border:1px solid var(--md-sys-color-outline-variant)}
 .color-picker-value{align-items:flex-end}
 
 /* 周期 / 节次编辑 */
@@ -688,9 +720,19 @@
 .period-column-head{font-size:12px;line-height:16px}
 
 /* 预览条目 */
-.preview-item{border-left:4px solid var(--md-sys-color-primary);padding:12px 14px}
-.preview-item strong{font-size:14px;line-height:20px;font-weight:500}
-.preview-item span{font-size:12px;line-height:16px;letter-spacing:.4px;color:var(--md-sys-color-on-surface-variant)}
+.import-term{margin-top:12px}
+:root[data-theme] .preview-item{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 10px;
+  border:0;border-radius:16px;background:var(--group);color:var(--md-text);
+  padding:13px 14px 13px 29px;position:relative;overflow-wrap:anywhere;
+}
+.preview-item::before{
+  content:'';position:absolute;inset:15px auto 15px 12px;width:5px;
+  background:var(--course-color);border-radius:4px;
+}
+.preview-item strong{font-size:15px;line-height:21px;font-weight:600}
+.preview-item small{max-width:7em;font-size:13px;color:var(--md-muted)}
+.preview-item span{grid-column:1/-1;font-size:13px;line-height:19px;color:var(--md-muted)}
 
 /* 带背景的课表 */
 .grid-scroll.has-background .slot{background:rgba(255,255,255,.04)}
@@ -701,8 +743,8 @@
 /* ------------------------------------------------ 16. Picker（选择器） */
 .md-control-trigger{
   display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;
-  min-height:52px;padding:14px 16px;border:1px solid var(--md-sys-color-outline);
-  border-radius:var(--md-shape-xs);background:var(--md-sys-color-surface-container-lowest);
+  min-height:52px;padding:14px 12px;border:1px solid var(--md-line);
+  border-radius:12px;background:var(--group);
   color:var(--md-sys-color-on-surface);font-size:16px;line-height:24px;text-align:left;font-weight:400;
 }
 .md-control-trigger svg{width:20px;height:20px;flex:none;color:var(--md-sys-color-on-surface-variant)}
@@ -713,26 +755,26 @@
 .period-row .md-control-trigger svg{width:14px;height:14px}
 .md-picker-overlay{background:var(--md-scrim);align-items:center;display:flex;inset:0;justify-content:center;position:fixed;z-index:50;}
 .md-picker-dialog{
-  background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);
-  border-radius:var(--md-shape-xl);padding:24px 0 12px;box-shadow:var(--md-elev-3);
+  background:var(--popup);color:var(--md-text);
+  border-radius:var(--md-shape-xl);padding:24px 0 16px;box-shadow:var(--md-elev-3);
   display:flex;flex-direction:column;max-height:100%;overflow:hidden;width:min(100%,352px);
   animation:mdPickerEnter 200ms var(--md-ease-emphasized) both;
 }
-.md-picker-dialog h2{font-size:22px;line-height:28px;font-weight:400;letter-spacing:0;padding:0 24px 16px;color:var(--md-sys-color-on-surface)}
-.md-choice-list{padding:0 12px}
+.md-picker-dialog h2{font-size:22px;line-height:28px;font-weight:600;margin:0;padding:0 24px 16px;color:var(--md-text)}
+.md-choice-list{display:grid;gap:4px;padding:0 12px}
 .md-choice{
   display:flex;align-items:center;justify-content:space-between;width:100%;
   border:0;background:transparent;text-align:left;
-  min-height:56px;gap:16px;padding:14px 16px;border-radius:var(--md-shape-s);
-  color:var(--md-sys-color-on-surface);font-size:16px;line-height:24px;font-weight:400;letter-spacing:.5px;align-items:center;display:flex;justify-content:space-between;width:100%;}
-.md-choice.chosen{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
-.md-choice:active{background:var(--md-sys-color-surface-container-highest)}
+  min-height:52px;padding:12px 16px;border-radius:16px;
+  color:var(--md-text);font-size:16px;line-height:24px;
+}
+.md-choice.chosen{background:var(--md-sys-color-secondary-container);color:var(--md-primary);font-weight:600}
 .chosen .md-radio{border-color:var(--md-sys-color-primary)}
 .chosen .md-radio:after{background:var(--md-sys-color-primary);height:10px;width:10px;}
 .md-picker-actions{padding:12px 20px 0;gap:8px;display:flex;flex:none;justify-content:flex-end;}
 .md-dialog-button{
   border:0;border-radius:var(--md-shape-full);background:transparent;color:var(--md-sys-color-primary);
-  min-height:40px;padding:10px 24px;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px;
+  min-height:44px;padding:10px 20px;font-size:15px;line-height:20px;font-weight:560;
 }
 .md-dialog-button.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
 .md-calendar-selected{padding:0 24px 12px;font-size:24px;line-height:32px;font-weight:400;color:var(--md-sys-color-on-surface)}
@@ -767,14 +809,20 @@
 .md-time-hint{color:var(--md-sys-color-on-surface-variant);font-size:12px;line-height:16px;letter-spacing:.4px;margin:14px 24px 0}
 
 /* --------------------------------------------- 17. Dialog / toast / misc */
-.confirm-overlay{background:var(--md-scrim);display:grid;inset:0;place-items:center;position:fixed;}
-.discard-dialog{
-  width:min(100%,320px);padding:24px;background:var(--md-sys-color-surface-container-high);
-  color:var(--md-sys-color-on-surface);border-radius:var(--md-shape-xl);box-shadow:var(--md-elev-3);
+.confirm-overlay{
+  background:var(--md-scrim);display:grid;inset:0;place-items:center;position:fixed;
+  animation:mdPickerFade 160ms ease-out both;
 }
-.discard-dialog h2{font-size:22px;line-height:28px;font-weight:400;margin:0 0 16px;color:var(--md-sys-color-on-surface)}
-.discard-dialog p{font-size:14px;line-height:20px;letter-spacing:.2px;color:var(--md-sys-color-on-surface-variant);margin-bottom:24px}
-.discard-dialog .button{padding:10px 12px;font-size:13px;min-height:40px}
+.discard-dialog{
+  width:min(100%,340px);padding:24px 24px 16px;background:var(--popup);overflow:auto;max-height:100%;
+  color:var(--md-text);border-radius:var(--md-shape-xl);box-shadow:var(--md-elev-3);
+  animation:mdPickerEnter 200ms var(--md-ease-emphasized) both;
+}
+.discard-dialog h2{font-size:22px;line-height:28px;font-weight:600;margin:0}
+.discard-dialog p{font-size:15px;line-height:22px;color:var(--md-muted);margin:14px 0 20px;overflow-wrap:anywhere}
+.discard-dialog .row{justify-content:flex-end;gap:4px}
+.discard-dialog button{padding-inline:12px}
+.md-dialog-button.destructive{color:var(--md-error)}
 :root[data-theme] #toast{
   background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);
   border-radius:var(--md-shape-xs);font-size:14px;line-height:20px;letter-spacing:.2px;
@@ -850,7 +898,7 @@ textarea:focus-visible,
 :root[data-theme=dark] .period-row input{background:var(--md-sys-color-surface-container-lowest);border-color:var(--md-sys-color-outline);color:var(--md-sys-color-on-surface)}
 :root[data-theme=dark] .field input::placeholder,
 :root[data-theme=dark] .field textarea::placeholder{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .button{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
+:root[data-theme=dark] .button{background:var(--md-sys-color-secondary-container);color:var(--md-primary)}
 :root[data-theme=dark] .button.primary{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary)}
 :root[data-theme=dark] .button.danger{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
 :root[data-theme=dark] .button.small{background:transparent;color:var(--md-sys-color-primary);border-color:var(--md-sys-color-outline)}
@@ -860,18 +908,12 @@ textarea:focus-visible,
 :root[data-theme=dark] .panel-card,
 :root[data-theme=dark] .settings-list,
 :root[data-theme=dark] .import-source,
-:root[data-theme=dark] .import-other,
-:root[data-theme=dark] .preview-item{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface)}
+:root[data-theme=dark] .import-other{background:var(--md-sys-color-surface-container-low);border-color:var(--md-sys-color-outline-variant);color:var(--md-sys-color-on-surface)}
 
 :root[data-theme=dark] .session-head,
 :root[data-theme=dark] .panel-card .field label,
 :root[data-theme=dark] .preview-item span{color:var(--md-sys-color-on-surface-variant)}
-:root[data-theme=dark] .settings-tabs,
 :root[data-theme=dark] .segmented{background:var(--md-sys-color-surface-container-high);border:0}
-:root[data-theme=dark] .settings-tabs button,
-:root[data-theme=dark] .segmented label{color:var(--md-sys-color-on-surface)}
-:root[data-theme=dark] .settings-tabs button.selected,
-:root[data-theme=dark] .segmented label:has(input:checked){background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container)}
 :root[data-theme=dark] .settings-link,
 :root[data-theme=dark] .settings-list button,
 :root[data-theme=dark] .reminder-switch,
@@ -911,18 +953,21 @@ textarea:focus-visible,
 
 /* ---------------------------- 20. 窄屏微调（≤350dp，M3 compact 下限） */
 @media(max-width:350px){
-  .schedule-bar{padding-inline:6px}
-  .schedule-title{font-size:17px;padding-inline:3px}
-  .schedule-actions .schedule-icon{width:34px}
-  .schedule-week{min-width:52px;padding-inline:4px}
-  .course-card{--card-inline-padding:3px}
+  .schedule-bar{padding-inline:12px}
+  .page-intro{gap:6px}
+  .title-line{gap:6px}
+  .title-line h1{font-size:28px}
+  .schedule-title{font-size:13px}
+  .grid-scroll,.weekday-row{margin-inline:5px}
+  :root{--grid-axis:34px}
+  .course-card{--card-inline-padding:2px}
   .main-page .page-body{--page-gutter:14px}
   .page-body,.sheet-body{padding-inline:16px}
   .sheet-actions{padding-inline:16px}
   .sheet-head{padding-inline:16px}
-  .settings-tabs button{font-size:11px!important;letter-spacing:0}
   .source-copy small{font-size:11px}
-  .button{padding-inline:16px!important}
+  :root[data-theme] .sheet-actions .button{padding-inline:10px}
+  .row .md-control-trigger{font-size:14px;gap:4px;padding-inline:8px}
   .md-picker-dialog h2{font-size:20px}
 }
 
@@ -952,11 +997,6 @@ textarea:focus-visible,
   background:conic-gradient(#f26770,#f0b553,#6fb97d,#48afb5,#648bd1,#ad78be,#f26770);height:48px;width:48px;}
 .color-ring span{display:block;width:100%;height:100%;border-radius:50%}
 .color-ring:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
-/* 编辑页的时段卡片内，字段之间保持 12dp 呼吸 */
-.course-editor-sheet .session .row{gap:12px}
-.course-editor-sheet #course-form .course-basics>.field,
-.course-editor-sheet #course-form .course-name-row>.field{margin:0}
-
 /* ------------------------------- 22. 转场动效（M3 motion，全部可被减少动效关闭） */
 @keyframes pageIn{from{opacity:0}to{opacity:1}}
 @keyframes weekInNext{from{opacity:.55;transform:translateX(16px)}to{opacity:1;transform:none}}
@@ -1002,17 +1042,6 @@ textarea:focus-visible,
   :root.theme-reveal::view-transition-new(root){animation:none}
 }
 
-/* --------------------------- 25. 课程编辑里「星期」下拉不再被省略号截断 */
-:root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger{
-  padding:24px 12px 6px;
-}
-.course-editor-sheet #course-form .md-control-trigger svg{width:16px;height:16px}
-.course-editor-sheet .session .row>.field:first-child{flex:1.4}
-.course-editor-sheet .session .row>.field:nth-child(2),
-.course-editor-sheet .session .row>.field:nth-child(3){flex:1}
-/* 自选周次输入之类超长内容仍按省略号处理，但不吞掉“周一”这种两个字的短值 */
-.course-editor-sheet .session .md-control-value{min-width:2.4em}
-
 /* 外观设置：分段按钮 + 说明文字 */
 :root[data-theme] :is(.appearance-card,.accent-card){border:0;padding-bottom:14px}
 .appearance-card .segmented{margin:2px 0 0}
@@ -1046,49 +1075,37 @@ textarea:focus-visible,
 .accent-chip.selected .accent-dot{box-shadow:0 0 0 3px var(--md-sys-color-surface-container-lowest),0 0 0 4px var(--md-sys-color-primary)}
 .accent-chip:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
 
-/* Contextual actions and grouped settings rows. */
-.settings-group,.settings-list,.import-sources,.import-files{display:grid;gap:2px}
-:root[data-theme] :is(.settings-list,.import-sources,.import-files){
-  border:0;border-radius:0;background:transparent;overflow:visible;
-}
-.settings-row,.settings-list button,.import-page :is(.import-source,.import-template){
-  --resting-background:var(--md-sys-color-surface-container-low);
-}
-.settings-row{
-  padding:10px 14px;margin:0;border:0;min-width:0;
-  background:var(--resting-background);color:var(--md-sys-color-on-surface);
-}
-:root[data-theme] .settings-list button,:root[data-theme] .import-page :is(.import-source,.import-template){
-  background-color:var(--resting-background);border:0;
-}
-.settings-row,.settings-list button,.import-sources>button,.import-files>button{border-radius:4px}
-:is(.settings-group,.settings-list,.import-sources,.import-files)>:first-child{border-start-start-radius:20px;border-start-end-radius:20px}
-:is(.settings-group,.settings-list,.import-sources,.import-files)>:last-child{border-end-start-radius:20px;border-end-end-radius:20px}
+/* Immediate settings stay inside their section. */
+.settings-row{padding:12px 15px;margin:0;min-width:0;background:var(--group);color:var(--md-text)}
+.settings-row+.settings-row{border-top:1px solid var(--separator)}
 .settings-row .field{margin:0}
 :root[data-theme] .settings-row :is(input:not([type=checkbox]),.md-control-trigger){
-  background-color:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);
-  border:0;border-radius:8px;min-height:44px;
+  background-color:var(--md-sys-color-surface-container-low);color:var(--md-text);
+  border:0;border-radius:12px;min-height:48px;padding:12px;
 }
-:root[data-theme] .settings-row .field label{color:var(--md-sys-color-on-surface-variant)}
-.settings-row input:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
-.settings-row.settings-link{padding:0 14px}
-.settings-row.reminder-switch{min-height:60px}
+.settings-row .field:has(#setting-date),.row .field:has(#import-date){flex:1.9}
+.settings-row .md-control-trigger{gap:2px}
+.settings-row input:focus-visible{outline:2px solid var(--md-primary);outline-offset:-2px}
+.settings-row.reminder-switch{min-height:60px;margin-bottom:0}
 .settings-row.reminder-mode .segmented{margin-bottom:0}
 .settings-group+.reminder-diagnostics{margin-top:14px}
-.settings-list button+button{border:0}
-
+.settings-page .appearance-card{padding:8px}
+.settings-page .accent-card{padding:12px}
+.wallpaper-card .button{padding-inline:10px}
 .event-sheet .sheet-head{align-items:center;gap:12px;border:0}
 .event-color{width:16px;height:16px;border-radius:5px;background:var(--event-color);flex:none}
 .event-edit{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
-.event-meta{margin:0}
+.event-meta{margin:0;background:var(--group);border-radius:18px;padding:3px 16px}
+.event-sheet .sheet-actions .button[data-action=cancel-occurrence]{background:var(--md-sys-color-error-container);color:var(--md-error)}
+.event-sheet .sheet-actions .button[data-action=move-occurrence]{background:var(--md-primary);color:var(--md-on-primary)}
 .event-meta>div{
   display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:14px;align-items:start;
   padding:10px 0;border-bottom:1px solid var(--grid-rule);
 }
 .event-meta>div:last-child{border:0}
-.event-meta svg{grid-row:1/span 2;width:20px;height:20px;margin-top:3px;color:var(--md-sys-color-on-surface-variant)}
-.event-meta dt{font-size:11px;color:var(--md-sys-color-on-surface-variant);margin:0 0 3px}
-.event-meta dd{margin:0;line-height:1.5;color:var(--md-sys-color-on-surface);font-size:14px;overflow-wrap:anywhere}
+.event-meta svg{grid-row:1/span 2;width:21px;height:21px;margin-top:3px;color:var(--md-primary)}
+.event-meta dt{font-size:12px;color:var(--md-muted);margin:0 0 3px}
+.event-meta dd,.event-meta dd.muted{margin:0;line-height:1.5;color:var(--md-text);font-size:15px;overflow-wrap:anywhere}
 .event-meta dd span{color:var(--md-sys-color-on-surface-variant)}
 
 .import-summary{margin:0 0 14px}
@@ -1123,17 +1140,30 @@ textarea:focus-visible,
 #toast{bottom:calc(var(--nav-height) + 10px)}
 button:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
 
-/* Material state layers sit above the existing tonal background. */
-:is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button){
-  background-image:linear-gradient(var(--state-layer,transparent),var(--state-layer,transparent));
-}
+/* A clipped ink layer expands from the contact point without altering the layout. */
+:is(.list-option,.button,.md-choice,.md-dialog-button,.week-option,.md-control-trigger,.accent-chip,.md-calendar-nav button,.md-calendar-grid button,.md-month-grid button){position:relative}
 @media(hover:hover){
-  :is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button):hover:not(:disabled){
-    --state-layer:color-mix(in srgb,currentColor 8%,transparent);
+  :is(.schedule-icon,.schedule-title,.schedule-week,.fab,.week-option,.button,.list-option,.md-choice,.md-dialog-button,.accent-chip):hover:not(:disabled){
+    box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 5%,transparent);
   }
 }
-:is(.schedule-title,.schedule-icon,.schedule-week,.button,.fab,.course-card,.import-source,.import-template,.settings-link,.settings-list button,.accent-chip,.md-calendar-grid button,.md-calendar-nav button,.md-dialog-button,.md-choice,.md-month-grid button):active:not(:disabled){
-  --state-layer:color-mix(in srgb,currentColor 12%,transparent);
+button.press-ink::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:currentColor;animation:pressInk 320ms var(--md-ease-standard) both;
+}
+@keyframes pressInk{
+  from{clip-path:circle(4px at var(--ink-x) var(--ink-y));opacity:.16}
+  58%{opacity:.10}
+  to{clip-path:circle(145% at var(--ink-x) var(--ink-y));opacity:0}
+}
+/* 保留动画结束事件，防止关掉弹层后再次播放上次的按压反馈。 */
+:is([inert],.closing) .press-ink::before,.picker-open :is(#app,#modal-root) .press-ink::before{visibility:hidden}
+.md-choice.chosen .md-radio::after{animation:radioIn 170ms var(--md-ease-emphasized)}
+@keyframes radioIn{from{transform:scale(.38)}to{transform:scale(1)}}
+.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:itemIn 180ms var(--md-ease-standard)}
+@media(prefers-reduced-motion:reduce){
+  .confirm-overlay,.discard-dialog,.md-choice.chosen .md-radio::after,.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:none}
+  button:active{opacity:.76}
 }
 @media(prefers-reduced-motion:reduce){
   .md-picker-dialog,.md-picker-overlay,.picker-closing .md-picker-dialog,body .md-picker-overlay:not(.picker-closing){animation:none}

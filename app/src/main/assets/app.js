@@ -32,16 +32,18 @@
     pin:'<path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
     person:'<circle cx="12" cy="7" r="3"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/>',
     edit:'<path d="m4 16 11-11 4 4L8 20H4v-4Zm9-9 4 4"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+    image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/>',
     palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.6-.3-1.1-.6-1.5-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-7.5-9-7.5Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="8" r="1.2"/>'
   };
   const panelIcon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${panelIcons[name]}</svg>`;
   const themeIcon=dark=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark?'<path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'}</svg>`;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 这两个值只在界面展示用，读不到也不能让整个脚本中断（否则就是白屏）
-  let appVersion='2.5.0',androidVersion='';
+  let appVersion='2.6.0',androidVersion='';
   try{if(native&&typeof native.appVersion==='function')appVersion=native.appVersion()||appVersion;}catch(e){}
   try{if(native&&typeof native.androidVersion==='function')androidVersion=native.androidVersion()||'';}catch(e){}
-  let page='home',settingsTab='table',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
+  let page='home',settingsTab='overview',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
   const draftBaselines=new WeakMap();
   const darkQuery=window.matchMedia('(prefers-color-scheme: dark)');
   darkQuery.addEventListener('change',()=>{
@@ -92,6 +94,7 @@
     root.style.setProperty('--md-sys-color-surface-tint',set.primary);
     root.dataset.accent=p.id;
   }
+  const appearanceLabel=()=>({auto:'跟随系统',light:'浅色',dark:'深色'})[state.settings.theme];
   function applyTheme(){
     const dark=isDark();
     const root=document.documentElement;
@@ -100,10 +103,9 @@
     root.dataset.theme=dark?'dark':'light';
     applyAccent();
     $('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue('--md-sys-color-surface').trim();
-    const switcher=$('#theme-switch');
-    switcher.innerHTML=themeIcon(dark);
-    switcher.setAttribute('aria-label',dark?'切换到白天模式':'切换到夜间模式');
-    switcher.title=dark?'白天模式':'夜间模式';
+    document.querySelectorAll('[data-action="theme"]').forEach(syncThemeButton);
+    const appearance=$('.settings-page [data-tab="appearance"] small');
+    if(appearance)appearance.textContent=appearanceLabel();
     native?.setTheme(dark);
     if($('#table-background'))applyBackground(table);
     document.querySelectorAll('.course-card[data-color]').forEach(paintCourse);
@@ -161,33 +163,43 @@
   }
   function dateLabel(date){const d=new Date(date+'T12:00:00');return `${d.getMonth()+1}/${d.getDate()}`;}
   function currentWeek(){table=M.activeTable(state);return Math.max(1,Math.min(table.totalWeeks,M.weekOf(table,M.todayDate())));}
-  const periodHeight=72;
   const haptic=kind=>native?.haptic(kind);
   function iconPath(path){
     return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   }
+  function syncThemeButton(button){
+    const dark=isDark();
+    button.innerHTML=themeIcon(!dark);
+    button.setAttribute('aria-label',dark?'切换到白天模式':'切换到夜间模式');
+    button.title=dark?'白天模式':'夜间模式';
+  }
+  const chevron=iconPath('<path d="m9 6 6 6-6 6"/>');
   function initShell(){
     $('#app').innerHTML=`<main class="shell" data-page="home">
       <section class="home-content" aria-label="课表">
         <header class="schedule-bar">
-          <button class="schedule-title" data-action="manage" aria-haspopup="dialog">
-            <span class="table-name"></span>${iconPath('<path d="m7 10 5 5 5-5"/>')}
-          </button>
+          <div class="page-intro">
+            <div class="heading-copy"><div class="page-caption" id="current-date"></div>
+              <div class="title-line"><h1>课表</h1>
+                <button class="schedule-title" data-action="manage" aria-haspopup="dialog">
+                  <span class="table-name"></span>${iconPath('<path d="m7 10 5 5 5-5"/>')}
+                </button>
+              </div>
+            </div>
+            <button id="theme-switch" class="schedule-icon quick-theme" data-action="theme" aria-label="切换主题"></button>
+            <button class="fab" data-action="add" aria-label="添加课程">${navIcon('add')}</button>
+          </div>
           <div class="schedule-actions">
-            <button class="schedule-icon" data-action="prev" aria-label="上一周">${iconPath('<path d="m14 6-6 6 6 6"/>')}</button>
+            <button class="schedule-icon" data-action="prev" aria-label="上一周">${iconPath('<path d="m15 6-6 6 6 6"/>')}</button>
             <button class="schedule-week" data-action="week" aria-haspopup="dialog"></button>
-            <button class="schedule-icon" data-action="next" aria-label="下一周">${iconPath('<path d="m10 6 6 6-6 6"/>')}</button>
-            <button class="schedule-icon schedule-today" data-action="today" aria-label="回到本周" title="回到本周">
-              ${iconPath('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>')}<span aria-hidden="true"></span>
-            </button>
-            <button id="theme-switch" class="schedule-icon" data-action="theme" aria-label="切换主题"></button>
+            <button class="schedule-icon" data-action="next" aria-label="下一周">${chevron}</button>
+            <button class="schedule-today" data-action="today" aria-label="回到本周">本周</button>
           </div>
         </header>
         <div class="weekday-row"></div>
         <div class="grid-scroll"><div class="timetable" id="timetable"></div></div>
       </section>
       <section id="page-root" class="main-page" hidden></section>
-      <button class="fab" data-action="add" aria-label="添加课程">${navIcon('add')}</button>
       <nav class="bottom" aria-label="主导航">
         <button class="navbtn" data-action="home">${navItem('home','课表')}</button>
         <button class="navbtn" data-action="import">${navItem('import','导入')}</button>
@@ -230,19 +242,20 @@
     markersById=new Map(markers.map(x=>[x.id,x]));
     $('.table-name').textContent=table.name;
     $('.schedule-title').title=table.name;
-    $('.schedule-week').textContent=`第 ${week} 周`;
+    const date=new Date();
+    $('#current-date').dataset.date=today;
+    $('#current-date').textContent=`${date.getMonth()+1}月${date.getDate()}日  星期${days[(date.getDay()+6)%7]}`;
+    $('.schedule-week').innerHTML=`<strong>第 ${week} 周</strong><small>${dateLabel(dates[0])} – ${dateLabel(dates[6])}</small>`;
     $('[data-action=prev]').disabled=week===1;
     $('[data-action=next]').disabled=week===table.totalWeeks;
     $('[data-action=today]').disabled=week===currentWeek();
-    $('.schedule-today span').textContent=Number(today.slice(-2));
     $('.weekday-row').innerHTML=`<span class="month-label">${Number(dates[0].slice(5,7))}月</span>${days.map((d,i)=>
       `<div class="day ${dates[i]===today?'today':''}" aria-label="${dates[i]} 周${d}"${dates[i]===today?' aria-current="date"':''}><b>周${d}</b><span>${Number(dates[i].slice(-2))}</span></div>`).join('')}`;
     const grid=$('#timetable');
     grid.innerHTML=`<img class="timetable-background" id="table-background" alt="" hidden><div class="timetable-background-veil" id="table-background-veil" hidden></div>${table.periods.map((p,n)=>
       `<div class="period-label" style="grid-row:${n+1};grid-column:1"><b>${n+1}</b><small>${esc(p.start)}</small><small class="period-end">${esc(p.end)}</small></div>`+
       days.map((_,i)=>`<div class="slot${dates[i]===today?' todaycol':''}${n===4||n===8?' period-break':''}" style="grid-row:${n+1};grid-column:${i+2}"></div>`).join('')).join('')}
-      ${occurrences.length||markers.length?'':`<div class="empty-tip"><span class="empty-title">本周暂无课程</span><span class="empty-sub">点「＋」添加课程，或从底部「导入」获取课表</span></div>`}
-      <div class="now-line" aria-hidden="true" hidden></div>`;
+      ${occurrences.length||markers.length?'':`<div class="empty-tip"><span class="empty-title">本周暂无课程</span><span class="empty-sub">点「＋」添加课程，或从底部「导入」获取课表</span></div>`}`;
     grid.classList.remove('week-next','week-prev');
     if(lastRenderedTable===table.id&&lastRenderedWeek!==week){
       void grid.offsetWidth;
@@ -255,31 +268,22 @@
   }
   const minutesOf=value=>Number(value.slice(0,2))*60+Number(value.slice(3));
   function updateCurrentTime(follow=false){
-    const line=$('.now-line'),now=new Date(),today=M.todayDate();
-    const day=(now.getDay()+6)%7+1;
-    const minute=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
-    let top=null;
-    for(const [i,p] of table.periods.entries()){
-      const start=minutesOf(p.start),end=minutesOf(p.end);
-      if(minute>=start&&minute<end){top=(i+(minute-start)/(end-start))*periodHeight;break;}
-      if(minute<start){if(i>0)top=i*periodHeight;break;}
-    }
-    const visible=M.dateFor(table,week,day)===today&&top!==null;
-    line.hidden=!visible;
-    if(visible){
-      line.style.setProperty('--now-left',gridOffset((day-1)/7,0));
-      line.style.setProperty('--now-width',gridWidth(1/7,0));
-      line.style.top=top+'px';
-      const scroll=$('.grid-scroll'),key=table.id+':'+week+':'+today;
-      if(follow&&followedWeek!==key){
-        followedWeek=key;
+    const now=new Date(),today=M.todayDate();
+    if($('#current-date').dataset.date!==today){renderSchedule();fitVisibleCards();}
+    const minute=now.getHours()*60+now.getMinutes();
+    const key=table.id+':'+week+':'+today;
+    if(follow&&followedWeek!==key&&M.weekOf(table,today)===week){
+      followedWeek=key;
+      const period=table.periods.findIndex(p=>minute<minutesOf(p.end));
+      if(period>0){
+        const scroll=$('.grid-scroll'),top=scroll.querySelectorAll('.period-label')[period].offsetTop;
         if(top>scroll.scrollTop+scroll.clientHeight*.78)
           scroll.scrollTo({top:Math.max(0,top-scroll.clientHeight*.42),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       }
     }
     $('#timetable').querySelectorAll('.course-card[data-color]').forEach(card=>{
       const event=eventsById.get(card.dataset.id);
-      card.classList.toggle('current-course',visible&&event.date===today&&table.periods.slice(event.start-1,event.end)
+      card.classList.toggle('current-course',event.date===today&&table.periods.slice(event.start-1,event.end)
         .some(p=>minute>=minutesOf(p.start)&&minute<minutesOf(p.end)));
     });
   }
@@ -297,7 +301,6 @@
     const tone=courseTone(button.dataset.color);
     button.style.setProperty('--card-bg',tone.bg);
     button.style.setProperty('--card-fg',tone.fg);
-    button.style.setProperty('--card-line',tone.line);
   }
   function applyBackground(t,fade=Number(t.backgroundFade??35)){
     const scroll=$('.grid-scroll'),image=$('#table-background'),veil=$('#table-background-veil');
@@ -327,8 +330,7 @@
       const button=document.createElement('button');button.className='course-card'+(marker?' change-marker':'')+(conflicts.has(entry.id)?' conflict':'')+(entry.moved?' moved':'');
       if(!marker){button.dataset.color=entry.color;paintCourse(button);}
       else button.style.setProperty('--course-color',entry.color);
-      button.style.top=((entry.start-1)*periodHeight+2)+'px';
-      button.style.height=((entry.end-entry.start+1)*periodHeight-4)+'px';
+      button.style.gridRow=`${entry.start} / ${entry.end+1}`;
       // Use the grid width in CSS so cards stay inside their day column during a viewport change.
       const start=(entry.day-1+index/count)/7;
       const span=1/(7*count);
@@ -343,29 +345,25 @@
         `${entry.name}${badge?'，'+badge:''}`);
       // 同一节课可能有多个教室：卡片显示第一个，其余用「+N」标记，详情里全部列出。
       const rooms=M.roomList(entry.room,entry.rooms);
-      const roomMarkup=rooms.length>1?`${esc(rooms[0])}<em class="room-more">+${rooms.length-1}</em>`:esc(rooms[0]||'');
+      const roomName=esc(rooms[0]||'').replace(/(\d{2,4})$/,'<span class="room-number">$1</span>');
+      const roomMarkup=rooms.length>1?`${roomName}<em class="room-more">+${rooms.length-1}</em>`:roomName;
       button.innerHTML=marker?`<strong>${esc(entry.name)}</strong><span>${entry.type==='cancel'?'本次停课':`已调至<br>${esc(dateLabel(entry.targetDate))} ${entry.targetStart}-${entry.targetEnd}节`}</span>`:
         `<strong>${esc(entry.name)}</strong><span class="course-room">${roomMarkup}</span>${badge?`<em class="week-badge">${badge}</em>`:''}`;
       grid.appendChild(button);
     }
   }
-  // M3 的「容器色 / 容器上文字」对：课程自带的自定义色只作为色相来源，
-  // 背景取浅调容器色、文字取深调同色，避免纯色块 + 白字在浅色主题下发灰。
+  // 保留用户设置的原色，仅调整课表上的亮度，让白色小字在浅底色上也能读清。
   function courseTone(hex){
-    const dark=isDark();
-    let hsv;
-    try{hsv=hexToHsv(hex);}catch(e){hsv={h:200,s:.4,v:.7};}
-    const {h,s}=hsv;
-    const soft=Math.min(Math.max(s*.42,.06),.32);
-    return {
-      bg:hsvToHex({h,s:soft,v:dark?.21:.96}),
-      fg:hsvToHex({h,s:Math.min(1,s*.9+.05),v:dark?.96:.30}),
-      line:hsvToHex({h,s:soft,v:dark?.34:.86})
-    };
+    const hsv=hexToHsv(hex);
+    let bg=hex;
+    while(M.contrastText(bg)!=='#fff'){
+      hsv.v-=.03;
+      bg=hsvToHex(hsv);
+    }
+    if(isDark())bg=hsvToHex({...hsv,v:hsv.v*.85});
+    return {bg,fg:'#fff'};
   }
-  // 课程方块文字排布：名称从顶部开始、教室贴底（与「单/双周」徽标互不重叠），
-  // 所有方块共用同一内边距与 3px 间距；字号只在名称放不下时整体下调。
-  // 优先级：名称 > 教室 > 单双周徽标 —— 实在挤不下时先去掉徽标，再压缩教室行数，最后截断名称。
+  // 根据实际可用高度调整字号，为教室和单双周标记预留空间。
   function fitCardText(card,marker){
     const title=card.querySelector('strong');
     const secondary=card.querySelector('.course-room')||card.querySelector('span');
@@ -375,7 +373,7 @@
     const height=card.clientHeight;
     const base=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
     if(badge)badge.style.display='';
-    let reserve=badge?20:(height>=120?20:0);
+    let reserve=badge?19:0;
     let available=Math.max(24,height-base-reserve);
     const GAP=3;
     let roomLine=13;
@@ -388,14 +386,16 @@
       secondary.style.fontSize=roomSize+'px';
       secondary.style.lineHeight=Math.max(11,Math.round(roomSize*1.3))+'px';
       secondary.hidden=false;secondary.style.maxHeight='';
-      secondary.style.marginTop=marker?'0':'auto';
+      secondary.style.marginTop='0';
       secondary.style.marginBottom=reserve+'px';
       roomLine=Math.max(11,Math.round(roomSize*1.3));
     };
     const roomHeight=()=>secondary.hidden?0:Math.min(secondary.scrollHeight,parseFloat(secondary.style.maxHeight)||Infinity);
     const fits=()=>title.scrollHeight+GAP+roomHeight()<=available+0.5;
     const trySizes=()=>{
-      for(const titleSize of [13,12,11,10,9]){size(titleSize);if(fits())return true;}
+      const width=card.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+      const preferred=Math.max(11,Math.floor((width-.5)/3));
+      for(let titleSize=Math.min(13,preferred);titleSize>=9;titleSize--){size(titleSize);if(fits())return true;}
       return false;
     };
     if(trySizes())return;
@@ -451,20 +451,33 @@
   },true);
   function watchDraft(root){dirtyTarget=root;dirtyInitial=fingerprint(root);draftBaselines.set(root,dirtyInitial);queueMicrotask(()=>{if(dirtyTarget===root){dirtyInitial=fingerprint(root);draftBaselines.set(root,dirtyInitial);}});}
   function isDirty(){const sheet=$('#modal-root .sheet');return !!sheet&&draftBaselines.has(sheet)&&fingerprint(sheet)!==draftBaselines.get(sheet);}
-  function leave(after){
+  function confirmChange(title,message,accept,cancel,after){
     if($('#discard-confirm'))return;
-    if(!isDirty()){after();return;}
     pendingLeave=after;
-    const dialog=document.createElement('div');dialog.id='discard-confirm';dialog.className='confirm-overlay';
-    dialog.innerHTML='<section class="discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="discard-title"><h2 id="discard-title">放弃未保存的更改？</h2><p>本次修改尚未保存。</p><div class="row"><button class="button fill" data-action="keep-editing">继续编辑</button><button class="button primary fill" data-action="discard-changes">放弃更改</button></div></section>';
-    document.body.appendChild(dialog);dialog.querySelector('button').focus();
+    const dialog=document.createElement('div');
+    dialog.id='discard-confirm';dialog.className='confirm-overlay';
+    dialog.innerHTML=`<section class="discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="discard-title" aria-describedby="discard-message">
+      <h2 id="discard-title">${esc(title)}</h2><p id="discard-message">${esc(message)}</p>
+      <div class="row"><button class="md-dialog-button" data-action="keep-editing">${cancel}</button>
+      <button class="md-dialog-button destructive" data-action="discard-changes">${accept}</button></div></section>`;
+    document.body.appendChild(dialog);
+    $('#modal-root').inert=true;
+    dialog.querySelector('button').focus({preventScroll:true});
+  }
+  function leave(after){
+    if(!isDirty()){after();return;}
+    confirmChange('放弃更改？','未保存的内容将丢失。','放弃更改','继续编辑',after);
   }
   function navigation(to){
-    if(page===to&&!$('#modal-root').firstElementChild)return;
+    if(page===to&&!$('#modal-root').firstElementChild){
+      if(to==='settings'&&settingsTab!=='overview')selectSettingsTab('overview');
+      return;
+    }
     leave(()=>{
       close();
       if(page===to)return;
       haptic('tap');
+      settingsTab='overview';
       page=to;dirtyTarget=null;showPage();
     });
   }
@@ -482,7 +495,7 @@
       if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
     });
     moveNavIndicator();
-    if(home){fitVisibleCards();updateCurrentTime(true);}
+    if(home){root.replaceChildren();delete root.dataset.page;fitVisibleCards();updateCurrentTime(true);}
   }
   function moveNavIndicator(){
     const nav=$('.bottom'),wrap=nav.querySelector('.navbtn.selected .nav-icon-wrap');
@@ -501,12 +514,19 @@
   function pagePanel(title,body){
     const root=$('#page-root');
     root.dataset.page=page;
-    root.innerHTML=`<div class="sheet-body page-body"><header class="page-heading"><h1>${esc(title)}</h1></header>${body}</div>`;
+    const subpage=page==='settings'&&settingsTab!=='overview';
+    const heading=subpage
+      ?`<button class="schedule-icon back-to-settings" data-action="settings-tab" data-tab="overview" aria-label="返回设置">${iconPath('<path d="M20 12H4m7-7-7 7 7 7"/>')}</button><h1>${esc(title)}</h1>`
+      :`<div class="heading-copy"><div class="page-caption">ClassGrid</div><h1>${esc(title)}</h1></div>
+        <button class="schedule-icon quick-theme" data-action="theme"></button>`;
+    root.innerHTML=`<div class="sheet-body page-body"><header class="page-heading page-intro${subpage?' subpage':''}">${heading}</header>${body}</div>`;
+    if(!subpage)syncThemeButton(root.querySelector('.quick-theme'));
     const scroller=root.firstElementChild;
     scroller.addEventListener('scroll',()=>scroller.classList.toggle('scrolled',scroller.scrollTop>12),{passive:true});
   }
   function modal(title,body,actions='',heading=''){
     $('#toast').classList.remove('show');document.body.classList.add('dialog-open');
+    $('#app').inert=true;
     $('#modal-root').innerHTML=`<div class="overlay" data-action="close-overlay"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-head"><span class="sheet-handle" aria-hidden="true"></span>${heading||`<h2>${esc(title)}</h2>`}<button class="iconbtn sheet-back" data-action="color-cancel" aria-label="返回课程编辑" hidden>‹</button></div>
       <div class="sheet-body">${body}</div>${actions?`<div class="sheet-actions">${actions}</div>`:''}</section></div>`;
@@ -575,6 +595,9 @@
         },{passive:false});
       }
     }
+    sheet.querySelectorAll('.field input,.field textarea').forEach(input=>{
+      if(!input.hasAttribute('aria-label'))input.setAttribute('aria-label',input.closest('.field').querySelector('label').textContent);
+    });
     watchDraft(sheet);syncFieldStates(sheet);
   }
   function requestDismiss(){
@@ -599,6 +622,7 @@
       if(root.firstElementChild===overlay){
         root.innerHTML='';
         document.body.classList.remove('dialog-open');
+        $('#app').inert=false;
       }
     };
     if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)remove();
@@ -607,19 +631,30 @@
   window.onBackRequested=()=>{
     if($('#discard-confirm')){handleAction('keep-editing');return true;}
     if($('#modal-root').firstElementChild){requestDismiss();return true;}
+    if(page==='settings'&&settingsTab!=='overview'){selectSettingsTab('overview');return true;}
     if(page!=='home'){navigation('home');return true;}return false;
   };
   function field(label,input){return `<div class="field"><label>${label}</label>${input}</div>`;}
-  function openWeek(){modal('选择周次',field('周次',`<input id="week-input" type="number" min="1" max="${table.totalWeeks}" value="${week}">`),
-    '<button class="button fill" data-action="close">取消</button><button class="button primary fill" data-action="set-week">确定</button>');}
-  function openManage(){
-    modal('课表',`<div>${state.tables.map(t=>`<div class="listrow"><div><strong>${esc(t.name)}</strong><small>${esc(t.startDate)} · ${t.totalWeeks} 周 · ${t.courses.length} 门课</small></div>
-      <div class="row">${t.id===state.activeId?'<span class="current-chip">当前</span>':`<button class="button small" data-action="switch-table" data-id="${esc(t.id)}">打开</button>`}${state.tables.length>1?`<button class="button small danger" data-action="delete-table" data-id="${esc(t.id)}">删除</button>`:''}</div></div>`).join('')}</div>
-      <div class="section-title">当前课表背景</div><div class="background-preview" id="background-preview"><img id="background-preview-image" alt="" hidden><div id="background-preview-veil" hidden></div><span>${table.background?'':'尚未设置'}</span></div>
+  function openWeek(){
+    const current=M.weekOf(table,M.todayDate());
+    const items=Array.from({length:table.totalWeeks},(_,i)=>{
+      const n=i+1;
+      return `<button class="week-option" data-action="set-week" data-week="${n}" aria-pressed="${week===n}" aria-label="第 ${n} 周"${n===current?' aria-current="date"':''}><strong>${n}</strong><small>${n===current?'本周':dateLabel(M.dateFor(table,n,1))}</small></button>`;
+    });
+    modal('选择周次',`<div class="week-grid">${items.join('')}</div>`);
+    $('.week-option[aria-pressed=true]').scrollIntoView({block:'nearest'});
+  }
+  function backgroundControls(){
+    return `<div class="background-preview" id="background-preview"><img id="background-preview-image" alt="" hidden><div id="background-preview-veil" hidden></div><span>${table.background?'':'尚未设置'}</span></div>
       <div class="row background-actions"><button class="button fill" data-action="pick-background">选择 JPG</button>
       <button class="button fill" data-action="clear-background" ${table.background?'':'disabled'}>移除背景</button></div>
       ${table.background?`<label class="fade-label" for="background-fade">背景淡化 <output id="background-fade-value">${table.backgroundFade??35}%</output></label>
-      <input id="background-fade" type="range" min="0" max="85" value="${table.backgroundFade??35}">`:''}
+      <input id="background-fade" type="range" min="0" max="85" value="${table.backgroundFade??35}">`:''}`;
+  }
+  function openManage(){
+    modal('课表',`<div>${state.tables.map(t=>`<div class="listrow"><div><strong>${esc(t.name)}</strong><small>${esc(t.startDate)} · ${t.totalWeeks} 周 · ${t.courses.length} 门课</small></div>
+      <div class="row">${t.id===state.activeId?'<span class="current-chip">当前</span>':`<button class="button small" data-action="switch-table" data-id="${esc(t.id)}">打开</button>`}${state.tables.length>1?`<button class="button small danger" data-action="delete-table" data-id="${esc(t.id)}">删除</button>`:''}</div></div>`).join('')}</div>
+      <div class="section-title">当前课表背景</div>${backgroundControls()}
       <div class="section-title">新建课表</div>${field('名称','<input id="new-table-name" placeholder="例如 2026 秋季学期" maxlength="50">')}`,
       '<button class="button fill" data-action="close">取消</button><button class="button primary fill" data-action="new-table">新建</button>');
     applyBackgroundPreview(table);
@@ -627,17 +662,18 @@
   function sessionMarkup(s={},index=0,fallbackRoom=''){
     const pattern=s.weeks?M.weekPattern(s.weeks):{mode:'all',start:1,end:table.totalWeeks};
     const custom=pattern.mode==='custom';
-    return `<div class="session" data-id="${esc(s.id||'')}"><div class="session-head"><span>上课时段 ${index+1}</span><button class="button small" type="button" data-action="remove-session">移除</button></div>
+    return `<div class="session" data-id="${esc(s.id||'')}"><div class="session-head"><span>时段 ${index+1}</span><div class="session-controls"><button class="button small" type="button" data-action="copy-session">复制</button><button class="button small" type="button" data-action="remove-session">移除</button></div></div>
     <div class="row"><div class="field"><label>星期</label><select class="s-day">${days.map((d,i)=>`<option value="${i+1}" ${Number(s.day||1)===i+1?'selected':''}>周${d}</option>`).join('')}</select></div>
     <div class="field"><label>开始节</label><input class="s-start" type="number" min="1" max="${table.periods.length}" value="${s.start||1}"></div>
     <div class="field"><label>结束节</label><input class="s-end" type="number" min="1" max="${table.periods.length}" value="${s.end||Math.min(2,table.periods.length)}"></div></div>
-    <div class="row">${field('周次',`<select class="s-week-mode" aria-label="周次类型">
+    <div class="row week-fields">${field('周次',`<select class="s-week-mode" aria-label="周次类型">
       <option value="all" ${pattern.mode==='all'?'selected':''}>全部周数</option><option value="odd" ${pattern.mode==='odd'?'selected':''}>单周</option>
       <option value="even" ${pattern.mode==='even'?'selected':''}>双周</option><option value="custom" ${custom?'selected':''}>自选周次</option></select>`)}
-    ${field('教室',`<input class="s-room" maxlength="100" placeholder="例如 A101，多个教室用 / 分隔" value="${esc(s.room??fallbackRoom)}">`)}</div>
-    <div class="row s-week-range" ${custom?'hidden':''}>${field('从第几周',`<input class="s-week-start" type="number" min="1" max="${table.totalWeeks}" value="${pattern.start}">`)}
-    ${field('到第几周',`<input class="s-week-end" type="number" min="1" max="${table.totalWeeks}" value="${pattern.end}">`)}</div>
-    <div class="s-week-custom" ${custom?'':'hidden'}>${field('自选周次',`<input class="s-weeks" placeholder="例如 1,3,6-8" value="${esc(s.weeks?M.weeksLabel(s.weeks):`1-${table.totalWeeks}`)}">`)}</div></div>`;}
+    <div class="row s-week-range" ${custom?'hidden':''}>${field('起始周',`<input class="s-week-start" type="number" min="1" max="${table.totalWeeks}" value="${pattern.start}">`)}
+    ${field('结束周',`<input class="s-week-end" type="number" min="1" max="${table.totalWeeks}" value="${pattern.end}">`)}</div>
+    <div class="s-week-custom" ${custom?'':'hidden'}>${field('自选周次',`<input class="s-weeks" placeholder="例如 1,3,6-8" value="${esc(s.weeks?M.weeksLabel(s.weeks):`1-${table.totalWeeks}`)}">`)}</div></div>
+    ${field('教室',`<input class="s-room" maxlength="100" placeholder="多个教室用 / 分隔" value="${esc(s.room??fallbackRoom)}">`)}
+    </div>`;}
   function hexToHsv(hex){
     const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
     let h=0;if(d){if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=(h*60+360)%360;}
@@ -692,10 +728,11 @@
     const course=table.courses.find(x=>x.id===courseId);
     const chosenColor=course?.color||M.nextCourseColor(table.courses);
     modal(course?'编辑课程':'添加课程',`<div id="course-form" data-id="${course?esc(course.id):''}">
+      <div class="group-title">课程信息</div>
       <section class="course-basics" aria-label="课程信息"><div class="course-name-row">${field('课程名称',`<input id="c-name" maxlength="100" value="${esc(course?.name||'')}" autocomplete="off">`)}
       <button type="button" class="color-ring" id="color-choice" data-color="${esc(chosenColor)}" data-auto="${course?'false':'true'}" data-action="color-custom" aria-label="选择课程颜色，当前 ${esc(chosenColor.toUpperCase())}" title="自定义颜色"><span id="current-color" style="background:${esc(chosenColor)}"></span></button></div>
       ${field('教师',`<input id="c-teacher" maxlength="60" value="${esc(course?.teacher||'')}">`)}</section>
-      <div class="section-title course-time-heading">${panelIcon('clock')}<span>上课安排</span></div><div id="sessions">${(course?.sessions.length?course.sessions:[{}]).map((s,i)=>sessionMarkup(s,i,course?.room||'')).join('')}</div>
+      <div id="sessions">${(course?.sessions.length?course.sessions:[{}]).map((s,i)=>sessionMarkup(s,i,course?.room||'')).join('')}</div>
       ${course&&table.exceptions.some(x=>x.courseId===course.id)?`<div class="section-title">临时变更</div>${table.exceptions.filter(x=>x.courseId===course.id).map(x=>
         `<div class="listrow"><small>${esc(x.sourceDate)} · ${x.type==='cancel'?'停课':`调至 ${esc(x.targetDate)}`}</small><button class="button small" data-action="remove-exception" data-id="${esc(x.id)}">恢复</button></div>`).join('')}`:''}
       <button class="button add-session-button" data-action="add-session">${navIcon('add')}<span>添加上课时段</span></button><p class="error" id="editor-error"></p></div>
@@ -763,7 +800,7 @@
       <div>${panelIcon('clock')}<dt>上课时间</dt><dd>${esc(date)}<br><span>${time}</span></dd></div>
       <div>${panelIcon('pin')}<dt>教室</dt><dd>${detailRooms.length?detailRooms.map(esc).join('<br>'):'未填写教室'}</dd></div>
       ${event.teacher?`<div>${panelIcon('person')}<dt>教师</dt><dd>${esc(event.teacher)}</dd></div>`:''}
-      <div>${panelIcon('update')}<dt>上课周次</dt><dd class="muted">${event.moved?'本次课程已调课':`常规周次：${esc(weeksText)}`}</dd></div>
+      <div>${panelIcon('update')}<dt>${event.moved?'课程变更':'常规周次'}</dt><dd class="muted">${event.moved?'本次课程已调课':esc(weeksText)}</dd></div>
     </dl>`;
     const heading=`<span class="event-color" style="--event-color:${esc(event.color)}" aria-hidden="true"></span><h2>${esc(course.name)}</h2>
       <button class="schedule-icon event-edit" data-action="edit-selected" aria-label="编辑整门课" title="编辑整门课">${panelIcon('edit')}</button>`;
@@ -793,14 +830,29 @@
       '<button class="button fill" data-action="close">取消</button><button class="button primary fill" data-action="save-move">保存</button>');
   }
   function openImport(){
-    pagePanel('导入课表',`<div class="import-page"><div class="import-section-label">教务系统</div><div class="import-sources">
-      <button type="button" class="import-source" data-action="school"><span class="source-icon">${panelIcon('school')}</span>
-      <span class="source-copy"><strong>沈阳化工大学</strong><small>登录后提取个人课表</small></span><span class="source-arrow">›</span></button></div>
-      <div class="import-section-label">本地导入</div><div class="import-files">
-      <button type="button" class="import-source" data-action="pick-file"><span class="source-icon file">${panelIcon('file')}</span>
-      <span class="source-copy"><strong>选择课表文件</strong><small>CSV / Excel / JSON 备份</small></span><span class="source-arrow">›</span></button>
-      <button type="button" class="import-template" data-action="template" aria-label="下载 CSV 课程模板"><span class="source-icon">${panelIcon('file')}</span><span class="template-copy"><strong>CSV 模板</strong><small>填写课程、教室和周次</small></span><span class="template-download" aria-hidden="true">${navIcon('import')}</span></button></div>
-      </div>`);
+    pagePanel('导入课表',`<div class="import-page">
+      <h2 class="group-title">教务系统</h2>
+      <div class="import-sources grouped-list">
+        <button type="button" class="import-source list-option" data-action="school">
+          <span class="tile-icon school">${panelIcon('school')}</span>
+          <span class="source-copy"><strong>沈阳化工大学</strong><small>登录后提取个人课表</small></span>${chevron}
+        </button>
+      </div>
+      <p class="group-footnote">打开「学生个人课表」，选择学期后点「提取」。</p>
+      <h2 class="group-title">本地导入</h2>
+      <div class="import-files grouped-list">
+        <button type="button" class="import-source list-option" data-action="pick-file">
+          <span class="tile-icon file">${panelIcon('file')}</span>
+          <span class="source-copy"><strong>选择课表文件</strong><small>CSV、Excel 或 JSON 备份</small></span>${chevron}
+        </button>
+        <button type="button" class="import-template list-option" data-action="template" aria-label="下载 CSV 课程模板">
+          <span class="tile-icon template">${panelIcon('timetable')}</span>
+          <span class="template-copy"><strong>CSV 模板</strong><small>填写课程、教室和周次</small></span>
+          <span class="template-download" aria-hidden="true">${navIcon('import')}下载</span>
+        </button>
+      </div>
+      <p class="group-footnote">保存前可以核对课程、周次和冲突。</p>
+    </div>`);
   }
   function previewImport(result,source){
     pendingImport={...result,source};
@@ -808,9 +860,9 @@
     modal('核对导入',`<div class="import-summary" id="import-summary" aria-live="polite"></div>
       ${result.issues?.length?`<div class="note warn">${result.issues.slice(0,5).map(esc).join('<br>')}</div>`:''}
       <div class="segmented"><label><input type="radio" name="import-mode" value="new" checked>新课表</label><label><input type="radio" name="import-mode" value="append">追加</label><label><input type="radio" name="import-mode" value="replace">替换</label></div>
-      <div class="row" style="margin-top:12px">${field('新课表第一周周一',`<input id="import-date" type="date" value="${esc(table.startDate)}">`)}
+      <div class="row import-term">${field('第一周周一',`<input id="import-date" type="date" value="${esc(table.startDate)}">`)}
       ${field('总周数',`<input id="import-weeks" type="number" min="1" max="30" value="${suggestedWeeks}">`)}</div>
-      ${field('导入课程的周次',`<select id="import-week-mode"><option value="source">保留文件周次</option><option value="all">全部周数</option><option value="odd">单周</option><option value="even">双周</option></select>`)}
+      ${field('导入周次',`<select id="import-week-mode"><option value="source">保留原周次</option><option value="all">全部周数</option><option value="odd">单周</option><option value="even">双周</option></select>`)}
       <p class="error" id="import-error" role="alert"></p><div class="course-preview" id="import-course-preview"></div>`,
       '<button class="button fill" data-action="close">取消</button><button class="button primary fill" data-action="commit-import">导入</button>');
     updateImportPreview();
@@ -828,6 +880,7 @@
   }
   function updateImportPreview(){
     if(!pendingImport?.courses||!$('#import-course-preview'))return;
+    $('.import-term').hidden=$('input[name="import-mode"]:checked').value!=='new';
     try{
       const {mode,weeks,courses}=importSelection();
       const trial={...table,totalWeeks:weeks,courses:mode==='append'?table.courses.concat(courses):courses,
@@ -838,42 +891,78 @@
         <div class="import-chips"><span>${courses.length} 门课</span><span>${arrangements} 个时段</span>
         <span${conflicts?' class="has-conflicts"':''}>${conflicts?`${conflicts} 次时间重叠`:'无时间冲突'}</span></div>
         ${conflicts?'<p class="note warn">部分课程在同一时间上课，请核对安排。</p>':''}`;
-      $('#import-course-preview').innerHTML=courses.map(c=>`<div class="preview-item" style="border-left-color:${esc(c.color)}"><strong>${esc(c.name)}</strong><span>${esc(c.teacher)}<br>${c.sessions.map(s=>`周${days[s.day-1]} ${s.start}-${s.end} 节 · ${M.weeksLabel(s.weeks)} 周 · ${esc(M.roomText(s.room??c.room, s.rooms)||'未填写教室')}`).join('<br>')}</span></div>`).join('');
+      $('#import-course-preview').innerHTML=courses.map(c=>`<div class="preview-item" style="--course-color:${esc(c.color)}">
+        <strong>${esc(c.name)}</strong><small>${esc(c.teacher)}</small>
+        ${c.sessions.map(s=>{
+          const weeks=M.weeksLabel(s.weeks).replace(/-/g,'–').replace(/([单双]?)$/, ' $1周');
+          const period=s.start===s.end?s.start:`${s.start}–${s.end}`;
+          return `<span>周${days[s.day-1]} ${period} 节 · ${esc(weeks)} · ${esc(M.roomText(s.room??c.room,s.rooms)||'未填写教室')}</span>`;
+        }).join('')}</div>`).join('');
       $('#import-error').textContent='';$('#import-summary').hidden=false;
     }catch(e){$('#import-error').textContent=e.message;$('#import-summary').hidden=true;$('#import-course-preview').innerHTML='';}
   }
+  function settingsRow(icon,label,action,value=''){
+    const [name,tab]=action.split('/');
+    return `<button type="button" class="list-option" data-action="${name}"${tab?` data-tab="${tab}"`:''}>
+      <span class="tile-icon ${icon}">${panelIcon(icon)}</span><span class="row-label">${label}</span>
+      ${value?`<small>${esc(value)}</small>`:''}${chevron}</button>`;
+  }
   function openSettings(){
-    if(native?.reminderStatus){try{reminderStatus=JSON.parse(native.reminderStatus());}catch(e){}}
-    pagePanel('设置',`<div class="settings-page"><div class="settings-tabs" role="tablist" aria-label="设置分类">
-      <button type="button" role="tab" aria-selected="true" class="selected" data-action="settings-tab" data-tab="table">课表</button>
-      <button type="button" role="tab" aria-selected="false" data-action="settings-tab" data-tab="reminder">提醒</button>
-      <button type="button" role="tab" aria-selected="false" data-action="settings-tab" data-tab="data">数据与应用</button></div>
-      <section class="settings-panel" data-tab="table"><h3 class="panel-heading">${panelIcon('timetable')}<span>当前课表</span></h3>
-      <div class="settings-group"><div class="settings-row">${field('课表名称',`<input id="setting-name" enterkeyhint="done" aria-label="课表名称" value="${esc(table.name)}" maxlength="50">`)}</div>
+    const {remindersEnabled,reminderMinutes}=state.settings;
+    const current=M.weekOf(table,M.todayDate());
+    const term=current<1?'未开学':current>table.totalWeeks?'学期已结束':`第 ${current} 周`;
+    const panel=(title,body)=>pagePanel(title,`<div class="settings-page" data-section="${settingsTab}">${body}</div>`);
+    if(settingsTab==='overview'){
+      panel('设置',`<div class="grouped-list">
+        <button class="list-option table-summary" data-action="settings-tab" data-tab="table">
+          <span class="tile-icon timetable">${panelIcon('timetable')}</span>
+          <span class="source-copy"><strong>${esc(table.name)}</strong><small>${term} · 共 ${table.totalWeeks} 周 · ${table.courses.length} 门课</small></span>${chevron}
+        </button>
+      </div>
+      <h2 class="group-title">课表</h2>
+      <div class="grouped-list">
+        ${settingsRow('clock','节次时间','periods',table.periods.length+' 节')}
+        ${settingsRow('image','背景与外观','settings-tab/appearance',appearanceLabel())}
+        ${settingsRow('alarm','课前提醒','settings-tab/reminder',remindersEnabled?`提前 ${reminderMinutes??15} 分钟`:'关闭')}
+      </div>
+      <h2 class="group-title">数据与应用</h2>
+      <div class="grouped-list">
+        ${settingsRow('data','备份与导出','settings-tab/data')}
+        ${settingsRow('update','检查更新','check-update','v'+appVersion)}
+        ${settingsRow('file','更新说明','changelog')}
+        ${settingsRow('message','反馈问题','feedback')}
+      </div>`);
+    }else if(settingsTab==='table'){
+      panel('课表信息',`<div class="settings-group"><div class="settings-row">${field('课表名称',`<input id="setting-name" enterkeyhint="done" aria-label="课表名称" value="${esc(table.name)}" maxlength="50">`)}</div>
       <div class="row settings-row">${field('第一周周一',`<input id="setting-date" type="date" value="${table.startDate}">`)}
       ${field('总周数',`<input id="setting-weeks" enterkeyhint="done" aria-label="总周数" type="number" min="1" max="30" value="${table.totalWeeks}">`)}</div>
-      <button type="button" class="settings-link settings-row" data-action="periods">${panelIcon('clock')}<span>节次时间</span><span class="source-arrow">›</span></button></div>
-      <h3 class="panel-heading">${panelIcon('app')}<span>外观</span></h3>
-      <div class="panel-card appearance-card"><div class="segmented" role="radiogroup" aria-label="外观模式">
+</div>
+        <p class="group-footnote">学期从第一周的周一开始计算。</p>`);
+    }else if(settingsTab==='appearance'){
+      panel('背景与外观',`<h2 class="group-title">外观模式</h2>
+        <div class="panel-card appearance-card"><div class="segmented" role="radiogroup" aria-label="外观模式">
       <label><input type="radio" name="appearance" value="auto" ${state.settings.theme==='auto'?'checked':''}>跟随系统</label>
       <label><input type="radio" name="appearance" value="light" ${state.settings.theme==='light'?'checked':''}>浅色</label>
       <label><input type="radio" name="appearance" value="dark" ${state.settings.theme==='dark'?'checked':''}>深色</label></div>
       </div>
-      <h3 class="panel-heading">${panelIcon('palette')}<span>主题颜色</span></h3>
+      <h2 class="group-title">主题颜色</h2>
       <div class="panel-card accent-card">
       <div class="accent-grid" role="radiogroup" aria-label="主题颜色">
       ${M.ACCENTS.map(a=>{const tone=isDark()?a.dark:a.light;return `<button type="button" class="accent-chip${state.settings.accent===a.id?' selected':''}" data-action="accent" data-accent="${a.id}" role="radio" aria-checked="${state.settings.accent===a.id}" aria-label="${esc(a.label)}" title="${esc(a.label)}">
         <span class="accent-dot" style="--swatch-primary:${tone.primary};--swatch-container:${tone.container}"></span><span class="accent-name">${esc(a.label)}</span></button>`;}).join('')}
       </div>
-      </div></section>
-      <section class="settings-panel" data-tab="reminder" hidden><h3 class="panel-heading">${panelIcon('alarm')}<span>课前提醒</span></h3>
-      <div class="settings-group"><label class="reminder-switch settings-row"><span>开启提醒</span><input id="reminder-enabled" type="checkbox" ${state.settings.remindersEnabled?'checked':''}></label>
+      </div>
+        <h2 class="group-title">课表背景</h2><div class="panel-card wallpaper-card">${backgroundControls()}</div>`);
+      applyBackgroundPreview(table);
+    }else if(settingsTab==='reminder'){
+      if(native?.reminderStatus)reminderStatus=JSON.parse(native.reminderStatus());
+      panel('课前提醒',`<div class="settings-group"><label class="reminder-switch settings-row"><span>开启提醒</span><input id="reminder-enabled" type="checkbox" ${state.settings.remindersEnabled?'checked':''}></label>
       <div class="settings-row">${field('提前分钟',`<input id="reminder-minutes" enterkeyhint="done" aria-label="提前分钟" type="number" min="0" max="240" value="${state.settings.reminderMinutes??15}">`)}</div>
       <div class="reminder-mode settings-row"><span class="label">通知栏显示方式</span>
       <div class="segmented" role="radiogroup" aria-label="通知栏显示方式">
       <label><input type="radio" name="reminder-status" value="on" ${state.settings.reminderStatusBar!==false?'checked':''}>一直显示</label>
       <label><input type="radio" name="reminder-status" value="off" ${state.settings.reminderStatusBar===false?'checked':''}>需要时提醒</label></div>
-      <p class="muted reminder-hint">「一直显示」会在通知栏常驻一行「上课提醒已开启 · 下次提醒」，清理后台也不会消失；「需要时提醒」不常驻、也没有前台的守护进程，只在课前那一刻发通知，仍由系统闹钟和兜底任务保证送达。</p></div>
+      <p class="muted reminder-hint">一直显示下次提醒时间，或只在上课前发送通知。</p></div>
       </div><div class="panel-card reminder-diagnostics"><div class="reminder-check" id="reminder-check">${reminderCheckHtml()}</div>
       <div class="permission-status" id="permission-status">${esc(statusText())}</div>
       <div class="permission-actions"><button class="button small" data-action="notification-permission">通知权限</button>
@@ -881,23 +970,21 @@
       <button class="button small" data-action="battery-permission">允许后台运行</button>
       <button class="button small" data-action="autostart">自启动</button></div>
       <button class="button small reminder-test" data-action="test-reminder">测试提醒（1 分钟后）</button><p class="muted reminder-test-status" id="reminder-test-status" role="status"></p>
-      <p class="muted reminder-hint">通知栏的「上课提醒已开启」是常驻状态通知，清理后台后仍会保留并显示下次提醒；若手机支持「最近任务锁定」，把 ClassGrid 卡片下拉锁定可进一步避免被系统清理。</p></div></section>
-      <section class="settings-panel" data-tab="data" hidden><h3 class="panel-heading">${panelIcon('data')}<span>数据</span></h3>
-      <div class="settings-list"><button data-action="backup">${panelIcon('data')}<span>导出 JSON 备份</span><b>›</b></button>
-      <button data-action="ics">${panelIcon('timetable')}<span>导出日历</span><b>›</b></button></div>
-      <h3 class="panel-heading">${panelIcon('app')}<span>应用</span></h3>
-      <div class="settings-list"><button data-action="check-update">${panelIcon('update')}<span>检查更新</span><b>›</b></button>
-      <button data-action="changelog">${panelIcon('file')}<span>更新说明</span><b>›</b></button>
-      <button data-action="feedback">${panelIcon('message')}<span>反馈问题</span><b>›</b></button></div>
-      <p class="version">ClassGrid v${esc(appVersion)}</p></section></div>`);
-    selectSettingsTab(settingsTab);
+      </div>`);
+    }else if(settingsTab==='data'){
+      panel('备份与导出',`<h2 class="group-title">全部课表</h2>
+        <div class="grouped-list">
+          ${settingsRow('data','导出 JSON 备份','backup')}
+          ${settingsRow('file','从备份恢复','pick-file')}
+        </div>
+        <p class="group-footnote">备份包含课程、设置和课表背景。</p>
+        <h2 class="group-title">当前课表</h2>
+        <div class="grouped-list">${settingsRow('timetable','导出日历','ics','ICS')}</div>`);
+    }
   }
   function selectSettingsTab(selected){
     settingsTab=selected;
-    const pageRoot=$('#page-root');if(pageRoot)pageRoot.dataset.settingsTab=selected;
-    $$('.settings-tabs [data-tab]').forEach(tab=>{const active=tab.dataset.tab===selected;tab.classList.toggle('selected',active);tab.setAttribute('aria-selected',String(active));});
-    $$('.settings-panel').forEach(panel=>panel.hidden=panel.dataset.tab!==selected);
-    $('#page-root .sheet-body').scrollTop=0;
+    openSettings();
   }
   function openFeedback(){
     modal('反馈问题',`${field('问题描述','<textarea id="feedback-text" maxlength="1200" rows="5" placeholder="发生了什么？如何复现？"></textarea>')}
@@ -981,7 +1068,7 @@
     state.settings[key]=value;
     if(!save(false)){
       state.settings[key]=old;
-      if(key==='theme'&&page==='settings')document.querySelector(`[name=appearance][value=${old}]`).checked=true;
+      if(key==='theme'&&page==='settings'&&settingsTab==='appearance')$(`[name=appearance][value=${old}]`).checked=true;
       return;
     }
     haptic('tick');
@@ -1040,8 +1127,14 @@
     }
   }
   function handleAction(action,button,event){
-    if(action==='keep-editing'){pendingLeave=null;$('#discard-confirm')?.remove();return;}
-    if(action==='discard-changes'){const after=pendingLeave;pendingLeave=null;$('#discard-confirm')?.remove();dirtyTarget=null;if(after)after();return;}
+    if(action==='keep-editing'||action==='discard-changes'){
+      const after=pendingLeave;
+      pendingLeave=null;
+      $('#discard-confirm')?.remove();
+      $('#modal-root').inert=false;
+      if(action==='discard-changes'&&after){dirtyTarget=null;after();}
+      return;
+    }
     if(action==='close'||action==='close-overlay'){requestDismiss();return;}
     if(action==='theme'){changeAppearance('theme',isDark()?'light':'dark',button,event);return;}
     if(action==='accent'){changeAppearance('accent',button.dataset.accent);return;}
@@ -1049,17 +1142,13 @@
     if(action==='home'){navigation('home');return;}
     if(action==='today'){followedWeek=null;changeWeek(currentWeek());return;}
     if(action==='week'){openWeek();return;}
-    if(action==='set-week'){
-      const chosen=$('#week-input').valueAsNumber;
-      if(!Number.isInteger(chosen)||chosen<1||chosen>table.totalWeeks){toast(`请输入 1–${table.totalWeeks} 之间的周次`);return;}
-      close();changeWeek(chosen);return;
-    }
+    if(action==='set-week'){close();changeWeek(Number(button.dataset.week));return;}
     if(action==='manage'){openManage();return;}
     if(action==='pick-background'){if(native)native.pickBackground(table.id);else pickBackgroundInBrowser();return;}
     if(action==='clear-background'){
       const old=table.background;table.background='';
       if(!save()){table.background=old;return;}
-      render();openManage();return;
+      render();if(page==='home')openManage();return;
     }
     if(action==='switch-table'){state.activeId=button.dataset.id;table=M.activeTable(state);week=currentWeek();save();close();render();return;}
     if(action==='new-table'){
@@ -1069,18 +1158,29 @@
     }
     if(action==='delete-table'){
       const t=state.tables.find(x=>x.id===button.dataset.id);if(!t)return;
-      modal('删除课表',`<p>删除“${esc(t.name)}”及其中课程？</p>`,
-        `<button class="button fill" data-action="manage">取消</button><button class="button danger fill" data-action="confirm-delete-table" data-id="${esc(t.id)}">删除</button>`);return;
-    }
-    if(action==='confirm-delete-table'){
-      state.tables=state.tables.filter(x=>x.id!==button.dataset.id);if(state.activeId===button.dataset.id)state.activeId=state.tables[0].id;
-      table=M.activeTable(state);week=currentWeek();save();close();render();return;
+      confirmChange('删除课表？',`将删除“${t.name}”及其中的所有课程。`,'删除','取消',()=>{
+        state.tables=state.tables.filter(item=>item.id!==t.id);
+        if(state.activeId===t.id)state.activeId=state.tables[0].id;
+        table=M.activeTable(state);week=currentWeek();save();close();render();
+      });return;
     }
     if(action==='add'){haptic('tap');openEditor();return;}
     if(action==='detail'){haptic('tap');detail(button.dataset.id);return;}
     if(action==='marker'){haptic('tap');detailMarker(button.dataset.id);return;}
     if(action==='edit-selected'){const id=selectedEvent?.courseId;openEditor(id);return;}
-    if(action==='add-session'){$('#sessions').insertAdjacentHTML('beforeend',sessionMarkup({},$('#sessions').children.length,$('#sessions .s-room')?.value||''));renumberSessions();return;}
+    if(action==='add-session'||action==='copy-session'){
+      const list=$('#sessions'),source=button.closest('.session');
+      if(list.children.length>=30){toast('每门课最多 30 个时段');return;}
+      list.insertAdjacentHTML('beforeend',sessionMarkup({},list.children.length,$('#sessions .s-room')?.value||''));
+      const added=list.lastElementChild;
+      if(source){
+        for(const input of source.querySelectorAll('input,select'))added.querySelector('.'+input.className).value=input.value;
+        for(const key of ['.s-week-range','.s-week-custom'])added.querySelector(key).hidden=source.querySelector(key).hidden;
+      }
+      renumberSessions();
+      added.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      return;
+    }
     if(action==='remove-session'){if($('#sessions').children.length>1)button.closest('.session').remove();renumberSessions();return;}
     if(action==='color-custom'){openColorPicker();return;}
     if(action==='color-cancel'){closeColorPicker();return;}
@@ -1092,12 +1192,10 @@
     if(action==='save-course'){saveCourse();return;}
     if(action==='delete-course'){
       const id=$('#course-form').dataset.id,c=table.courses.find(x=>x.id===id);
-      modal('删除课程',`<p>删除“${esc(c?.name||'课程')}”及其全部上课安排？</p>`,
-        `<button class="button fill" data-action="close">取消</button><button class="button danger fill" data-action="confirm-delete-course" data-id="${esc(id)}">删除</button>`);return;
-    }
-    if(action==='confirm-delete-course'){
-      const id=button.dataset.id;table.courses=table.courses.filter(x=>x.id!==id);
-      table.exceptions=table.exceptions.filter(x=>x.courseId!==id);save();close();render();return;
+      confirmChange('删除课程？',`将删除“${c.name}”及其全部上课安排。`,'删除','取消',()=>{
+        table.courses=table.courses.filter(x=>x.id!==id);
+        table.exceptions=table.exceptions.filter(x=>x.courseId!==id);save();close();render();
+      });return;
     }
     if(action==='remove-exception'){
       table.exceptions=table.exceptions.filter(x=>x.id!==button.dataset.id);save();openEditor($('#course-form').dataset.id);render();return;
@@ -1174,7 +1272,7 @@
         if(periods.some((p,i)=>i>0&&p.start<periods[i-1].end))throw Error('相邻节次时间不能重叠');
         const old=table.periods;table.periods=periods;
         if(!save()){table.periods=old;throw Error('保存失败');}
-        close();renderSchedule();toast('节次时间已保存');
+        close();render();toast('节次时间已保存');
       }catch(e){$('#period-error').textContent=e.message;}return;
     }
     if(action==='notification-permission'){if(native)native.requestReminderPermission();return;}
@@ -1224,6 +1322,7 @@
   const $$=s=>[...document.querySelectorAll(s)];
   document.addEventListener('click',e=>{
     if($('.overlay.closing')){e.preventDefault();return;}
+    if(e.target.id==='discard-confirm'){handleAction('keep-editing');return;}
     if($('#discard-confirm')&&!e.target.closest('#discard-confirm')){e.preventDefault();return;}
     const target=e.target.closest('[data-action]');
     if(target&&!(target.classList.contains('overlay')&&target!==e.target))handleAction(target.dataset.action,target,e);
@@ -1235,6 +1334,18 @@
       e.target.blur();
     }
   });
+  document.addEventListener('pointerdown',e=>{
+    const button=e.target.closest('button');
+    if(!button||button.disabled||e.button!==0||button.matches('.course-card,.color-ring,.navbtn,#theme-switch,.quick-theme')||
+      matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const bounds=button.getBoundingClientRect();
+    button.style.setProperty('--ink-x',(e.clientX-bounds.left)+'px');
+    button.style.setProperty('--ink-y',(e.clientY-bounds.top)+'px');
+    button.classList.add('press-ink');
+  });
+  function clearInk(e){if(e.animationName==='pressInk')e.target.classList.remove('press-ink');}
+  document.addEventListener('animationend',clearInk);
+  document.addEventListener('animationcancel',clearInk);
   document.addEventListener('pointerdown',e=>{
     const field=e.target.closest('#color-field');if(!field||$('#color-picker')?.hidden)return;
     field.setPointerCapture(e.pointerId);pickColorAt(e.clientX,e.clientY);
@@ -1312,7 +1423,7 @@
       target.background=background;
       if(!old&&oldFade===58)target.backgroundFade=35;
       if(!save()){target.background=old;target.backgroundFade=oldFade;return;}
-      render();if(target.id===state.activeId)openManage();toast('背景已更新');
+      render();if(page==='home'&&target.id===state.activeId)openManage();toast('背景已更新');
     };
     preview.onerror=()=>toast('JPG 图片无法显示，请重新选择');
     preview.src=background;

@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.6.0",
-  "body": "## v2.6.0 · 2026-12-27\n\n- 点击课表名称切换课表，点击周次查看每周的起始日期。添加课程的“＋”移到右上角。\n- 移除当前时间横线和圆点，保留今日日期高亮和正在上课的课程描边。课程卡片统一使用白字，教室号尽量整段显示。\n- 编辑课程时可以复制上课时段，再单独调整教室、节次和周次。退出前可选择继续编辑或放弃更改。\n- 导入预览分行显示课程、教师和上课安排，标明单双周及时间冲突。设置页可直接查看节次数、外观模式和提醒时间。\n- 统一深浅色下的按钮、选择器和弹窗，修复关闭弹窗后按压动画重复播放的问题。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.6.0.apk)\n\nAPK SHA-256 fa0043fd43ccaead15101bf37c4753b1e4c0cfff8b2f5745fcceead4ca38ca6e\n",
+  "tag_name": "v2.7.0",
+  "body": "## v2.7.0 · 2026-12-29\n\n- 修复设置首页和“导出日历”的日历图标偏移，调整闹钟与底部设置图标。\n- 松手或滑动时结束按钮按压反馈，修复弹窗打开后原按钮残留高亮的问题。\n- 改善课表左右滑动、弹层下拉和连续切换日期的手感，减少多指触碰引起的误翻周。\n- 返回课表时沿用已有的课程排版，减少切换卡顿。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.7.0.apk)\n\nAPK SHA-256 4d42d3f29de24ea00bfc6548403feff962b0cc6e9b3c9a4309c0c71bbf7b34a8\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.6.0.apk",
-      "size": 1095031,
-      "digest": "sha256:fa0043fd43ccaead15101bf37c4753b1e4c0cfff8b2f5745fcceead4ca38ca6e",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.6.0/ClassGrid-v2.6.0.apk"
+      "name": "ClassGrid-v2.7.0.apk",
+      "size": 1095263,
+      "digest": "sha256:4d42d3f29de24ea00bfc6548403feff962b0cc6e9b3c9a4309c0c71bbf7b34a8",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.7.0/ClassGrid-v2.7.0.apk"
     }
   ]
 }

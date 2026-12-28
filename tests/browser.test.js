@@ -34,6 +34,16 @@ async function checkCardAlignment(){
   assert.ok(cards.length>0);
   for(const card of cards)assert.ok(card.left>=1&&card.right>=1&&card.width<=card.slotWidth-2,`Course card misaligned: ${JSON.stringify(card)}`);
 }
+async function checkIcons(count){
+  const icons=await evaluate(`Array.from(document.querySelectorAll('.tile-icon,.schedule-icon,.fab,.nav-icon-wrap')).filter(e=>e.offsetWidth).map(el=>{
+    const box=el.getBoundingClientRect(),svg=el.querySelector('svg'),r=svg.getBoundingClientRect();
+    return {name:el.dataset.icon||el.className,tile:el.classList.contains('tile-icon'),width:box.width,
+      size:el.closest('.table-summary')?46:34,hasShape:svg.getBBox().width>0,
+      x:r.left+r.width/2-box.left-box.width/2,y:r.top+r.height/2-box.top-box.height/2};
+  })`);
+  assert.equal(icons.filter(i=>i.tile).length,count);
+  for(const i of icons)assert.ok(i.hasShape&&Math.abs(i.x)<.5&&Math.abs(i.y)<.5&&(!i.tile||i.size===i.width),JSON.stringify(i));
+}
 async function main(){
   let port;for(let n=0;n<60;n++){
     try{port=Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0]);if(port)break;}catch(e){}await wait(200);
@@ -181,8 +191,8 @@ async function main(){
     const farthest=Math.max(...[[0,0],[reveal.width,0],[0,reveal.height],[reveal.width,reveal.height]]
       .map(([x,y])=>Math.hypot(x-reveal.x,y-reveal.y)));
     assert.ok(Math.abs(reveal.radius-farthest)<.01);
-    assert.equal(reveal.duration,'0.4s');
-    assert.equal(reveal.easing,'ease-out');
+    assert.equal(reveal.duration,'0.26s');
+    assert.equal(reveal.easing,'cubic-bezier(0.2, 0, 0, 1)');
     assert.match(reveal.clip,/^circle\(/);
     assert.ok(reveal.newZ>reveal.oldZ);
     assert.equal(reveal.oldAnimation,'none');
@@ -221,14 +231,22 @@ async function main(){
   await finishReveal();
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await wait(140);
-  const keyboardRect=await buttonRect(),keyboardPoint={x:keyboardRect.x+keyboardRect.width/2,y:keyboardRect.y+keyboardRect.height/2};
+  const lightRect=await buttonRect(),lightPoint={x:lightRect.x+lightRect.width/2,y:lightRect.y+lightRect.height/2};
   anchor=await anchorAt();
+  await command('Input.dispatchMouseEvent',{type:'mousePressed',...lightPoint,button:'left',clickCount:1});
+  await command('Input.dispatchMouseEvent',{type:'mouseReleased',...lightPoint,button:'left',clickCount:1});
+  await captureReveal('light',lightPoint,anchor);
+  await finishReveal();
   assert.equal(await evaluate('document.querySelector("#theme-switch").focus();document.activeElement.id'),'theme-switch');
   await command('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',text:' ',windowsVirtualKeyCode:32});
   await command('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
-  await captureReveal('light',keyboardPoint,anchor);
-  await finishReveal();
+  assert.equal((await themeStatus()).active,false,'Keyboard changes are immediate');
+  assert.equal((await themeStatus()).theme,'dark');
   await evaluate('document.querySelector("#theme-switch").blur()');
+  await command('Input.dispatchMouseEvent',{type:'mousePressed',...lightPoint,button:'left',clickCount:1});
+  await command('Input.dispatchMouseEvent',{type:'mouseReleased',...lightPoint,button:'left',clickCount:1});
+  await wait(420);
+  assert.equal((await themeStatus()).theme,'light');
 
   await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   assert.equal(await evaluate('document.querySelector("#theme-switch").click();document.documentElement.dataset.theme'),'dark');
@@ -262,10 +280,15 @@ async function main(){
   assert.deepEqual(await themeStatus(),{theme:'light',persisted:'light',active:false,radius:'',button:'切换到夜间模式'});
   const weekPoint=await evaluate(`(()=>{const r=document.querySelector('.schedule-week').getBoundingClientRect();return {x:r.x+20,y:r.y+20}})()`);
   await command('Input.dispatchMouseEvent',{type:'mousePressed',...weekPoint,button:'left',buttons:1,clickCount:1});
-  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.schedule-week'),'::before').animationName`),'pressInk');
+  await wait(60);
+  assert.ok(await evaluate(`!!document.querySelector('.schedule-week.is-pressed')`));
   await command('Input.dispatchMouseEvent',{type:'mouseReleased',...weekPoint,button:'left',buttons:0,clickCount:1});
-  await wait(450);
-  assert.equal(await evaluate('document.querySelector("#app .press-ink")'),null,'No delayed touch feedback behind a sheet');
+  assert.deepEqual(await evaluate(`(()=>{
+    const button=document.querySelector('.schedule-week'),s=getComputedStyle(button);
+    return [button.closest('#app').inert,s.transform,s.opacity,getComputedStyle(button,'::before').content,
+      document.querySelector('.is-pressed'),button.getAnimations().length];
+  })()`),[true,'none','1','none',null,0],'No active button or ripple from the first frame of a sheet');
+  await wait(240);
   assert.equal(await evaluate('document.querySelectorAll(".week-option").length'),t.totalWeeks);
   await click('[data-week="3"]');
   assert.match(await evaluate('document.querySelector(".schedule-week").textContent'),/第 3 周/);
@@ -332,6 +355,38 @@ async function main(){
   assert.equal((await drawer()).y,0);
   assert.equal((await drawer()).opacity,1);
   await back();
+  const swipe=(type,...points)=>command('Input.dispatchTouchEvent',{type,touchPoints:points});
+  const finger={x:243,y:405,id:1},left={...finger,x:101};
+  const weekText=()=>evaluate('document.querySelector(".schedule-week strong").textContent');
+  const firstWeek=await weekText();
+  await swipe('touchStart',finger);await swipe('touchMove',left);await swipe('touchCancel');
+  assert.equal(await weekText(),firstWeek);
+  const other={x:195,y:470,id:2};
+  await swipe('touchStart',finger,other);await swipe('touchMove',left,other);await swipe('touchEnd');
+  assert.equal(await weekText(),firstWeek,'Two-finger touches never change weeks');
+  await swipe('touchStart',finger);await swipe('touchMove',left);await swipe('touchEnd');
+  assert.match(await weekText(),/第 2 周/);
+  await swipe('touchStart',left);await swipe('touchMove',finger);await swipe('touchEnd');
+  assert.equal(await weekText(),firstWeek);
+  assert.equal(await evaluate('document.querySelector(".is-pressed,.overlay")'),null);
+  await command('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await click('[data-action=settings]');await checkIcons(8);
+  const periodsPoint=await evaluate(`(()=>{
+    const r=document.querySelector('[data-action=periods]').getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  })()`);
+  await swipe('touchStart',periodsPoint);
+  assert.ok(await evaluate('!!document.querySelector("[data-action=periods].is-pressed")'));
+  await swipe('touchCancel');
+  assert.equal(await evaluate('document.querySelector(".is-pressed,.overlay")'),null);
+  await swipe('touchStart',periodsPoint);await wait(80);await swipe('touchEnd');
+  assert.deepEqual(await evaluate(`(()=>{
+    const b=document.querySelector('[data-action=periods]'),s=getComputedStyle(b);
+    return [!!document.querySelector('#period-rows'),s.opacity,s.transform,s.boxShadow,b.getAnimations().length,
+      document.querySelector('.is-pressed')];
+  })()`),[true,'1','none','none',0,null],'No residual press on opening periods by touch');
+  await back();await click('[data-action=home]');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#timetable")).animationName'),'none','Changing tabs must not replay a swipe');
   await command('Emulation.setTouchEmulationEnabled',{enabled:false});
   await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await click('#theme-switch');
@@ -342,11 +397,14 @@ async function main(){
   assert.equal(await evaluate('document.querySelector(".overlay")'),null);
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".import-page .source-copy strong")).map(x=>x.textContent)'),['沈阳化工大学','选择课表文件']);
   await shot('v211-import-light');
+  await checkIcons(3);
   assert.ok(await evaluate('document.querySelector(".template-download").getBoundingClientRect().height>=44'));
   assert.equal(await evaluate('document.querySelector(".template-copy strong").textContent'),'CSV 模板');
   // Only SYUCT portal import remains: no "other school" entry, and no portal-url field anywhere.
   assert.equal(await evaluate('!!document.querySelector("[data-action=other-school]")'),false,'Other-school import entry must be gone');
   await click('[data-action=settings]');await shot('v211-settings-light');
+  await checkIcons(8);
+  await click('[data-tab=data]');await checkIcons(3);await shot('v270-backup-light');await back();
   assert.ok(await evaluate('document.querySelector(".home-content").hidden&&getComputedStyle(document.querySelector(".fab")).visibility==="hidden"'));
   assert.equal(await evaluate('document.querySelectorAll(".page-actions").length'),0);
   await click('[data-action=home]');
@@ -408,6 +466,7 @@ async function main(){
   const saved=await evaluate('JSON.parse(localStorage.getItem("classgrid-state")).tables[0].courses.find(c=>c.name==="双教室课程")');
   assert.ok(saved,JSON.stringify(await evaluate('({toast:document.querySelector("#toast").textContent,error:document.querySelector("#course-error")?.textContent,title:document.querySelector(".sheet-head h2")?.textContent,name:document.querySelector("#c-name")?.value})')));assert.deepEqual(saved.sessions.map(s=>s.room),['A106','B403']);
   await click('.course-card[aria-label="双教室课程"]');await click('.event-edit');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector(".sheet-scrim")).animationName'),'none','An editor replacing the detail sheet keeps the scrim');
   await evaluate('document.querySelector("#c-name").value="删除前草稿"');
   await click('[data-action=delete-course]');await back();
   assert.equal(await evaluate('document.querySelector("#c-name").value'),'删除前草稿');
@@ -444,6 +503,10 @@ async function main(){
     await command('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
     for(const action of ['home','import','settings']){
       await click('[data-action='+action+']');
+      await checkIcons({home:0,import:3,settings:8}[action]);
+      if(action==='settings'){
+        await click('[data-tab=data]');await checkIcons(3);await back();
+      }
       const box=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth,nav:document.querySelector(".bottom").getBoundingClientRect().bottom})');
       assert.ok(box.scroll<=box.width&&box.nav<=844,JSON.stringify({width,action,box}));
       const centers=await evaluate('Array.from(document.querySelectorAll(".bottom .navbtn")).map(b=>{const r=b.getBoundingClientRect();return r.left+r.width/2})');
@@ -477,12 +540,25 @@ async function main(){
   // All local control popups use the same Material layer and preserve parent drafts.
   await click('[data-action=add]');
   await click('.s-day + .md-control-trigger');assert.equal(await evaluate('document.querySelectorAll("#control-picker .md-choice").length'),7);
+  assert.ok(await evaluate('document.querySelector("#modal-root").inert'));
   await click('#control-picker [data-choice="4"]');assert.equal(await evaluate('document.querySelector(".s-day").value'),'5');
+  assert.equal(await evaluate('document.querySelector("#modal-root").inert'),false);
   await click('.s-week-mode + .md-control-trigger');await shot('v211-picker-course-weeks-light');
   await evaluate('window.onBackRequested()');await wait(200);
   assert.ok(await evaluate('!!document.querySelector("#course-form")'));
   await back();await click('[data-action=discard-changes]');
   await click('[data-action=settings]');await click('[data-tab=table]');await click('#setting-date + .md-control-trigger');await shot('v211-picker-date-light');
+  assert.deepEqual(await evaluate(`(()=>{
+    const dialog=document.querySelector('.md-picker-dialog'),next='[data-picker=next-month]';
+    const y=dialog.querySelector(next).getBoundingClientRect().top;
+    for(let i=0;i<3;i++){
+      dialog.querySelector(next).click();
+      if(Math.abs(dialog.querySelector(next).getBoundingClientRect().top-y)>.5)return ['month button moved'];
+    }
+    dialog.querySelector('button[data-date]:not(:disabled)').click();
+    return [dialog===document.querySelector('.md-picker-dialog'),dialog.getAnimations().length,
+      dialog.querySelectorAll('[data-date][aria-pressed=true]').length];
+  })()`),[true,0,1],'Fast month and date changes keep the same settled dialog');
   await click('[data-picker=months]');assert.equal(await evaluate('document.querySelectorAll(".md-month-grid button").length'),12);
   await click('#control-picker [data-month="10"]');await evaluate('window.onBackRequested()');await wait(200);
   await back();await click('[data-action=periods]');await click('#period-rows .period-start + .md-control-trigger');await shot('v211-picker-time-light');

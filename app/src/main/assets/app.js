@@ -15,13 +15,13 @@
   const iconsOn={
     home:'<path d="M3 3h7.5v7.5H3zM13.5 3H21v7.5h-7.5zM3 13.5h7.5V21H3zM13.5 13.5H21V21h-7.5z"/>',
     import:'<path d="M11 3h2v9.1l3.05-3.05 1.42 1.42L12 16l-5.47-5.53 1.42-1.42L11 12.1z"/><path d="M4.5 16.5h15V21h-15z"/>',
-    settings:'<path d="M3 6.2h6.1v1.6H3zm8.8 0H21v1.6h-9.2zM3 16.2h4.1v1.6H3zm7 0H21v1.6h-11z"/><circle cx="11.6" cy="7" r="2.6"/><circle cx="9.7" cy="17" r="2.6"/>'
+    settings:'<path d="M3.5 6.5h17v1h-17zM3.5 16.5h17v1h-17z"/><circle cx="14" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/>'
   };
   const navGlyph=(name,filled)=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="nav-icon-${filled?'on':'off'}" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="${filled?1.1:1.8}" stroke-linecap="round" stroke-linejoin="round">${filled?iconsOn[name]:icons[name]}</svg>`;
   const navItem=(name,label)=>`<span class="nav-icon-wrap">${navGlyph(name,false)}${navGlyph(name,true)}</span><span>${label}</span>`;
   const panelIcons={
     timetable:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h3m-3 3h3m4-3h2"/>',
-    alarm:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M4 3 2 6m16-3 2 3M7 20l-2 2m12-2 2 2"/>',
+    alarm:'<circle cx="12" cy="12.5" r="7.5"/><path d="M12 9v3.5l3 2M5.5 3 2.5 6M18.5 3l3 3M7 18.5 5 21m12-2.5 2 2.5"/>',
     data:'<path d="M4 8h16v12H4zM7 4h10v4m-7 5 2 2 2-2"/>',
     app:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 10v6m0-9v.5"/>',
     school:'<path d="M3 10 12 4l9 6v10H3V10Zm3 3h12m-9 0v7m6-7v7"/>',
@@ -40,16 +40,18 @@
   const themeIcon=dark=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark?'<path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'}</svg>`;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 这两个值只在界面展示用，读不到也不能让整个脚本中断（否则就是白屏）
-  let appVersion='2.6.0',androidVersion='';
+  let appVersion='2.7.0',androidVersion='';
   try{if(native&&typeof native.appVersion==='function')appVersion=native.appVersion()||appVersion;}catch(e){}
   try{if(native&&typeof native.androidVersion==='function')androidVersion=native.androidVersion()||'';}catch(e){}
   let page='home',settingsTab='overview',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
   const draftBaselines=new WeakMap();
   const darkQuery=window.matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const instantAction=()=>reducedMotion.matches||document.documentElement.classList.contains('keyboard-action');
   darkQuery.addEventListener('change',()=>{
     if(state.settings.theme==='auto')applyTheme();
   });
-  let lastRenderedWeek=null,lastRenderedTable=null,followedWeek=null;
+  let lastRenderedTable=null,followedWeek=null,fittedGrid=null;
   let state,week=1,eventsById=new Map(),markersById=new Map(),selectedEvent=null,selectedMarker=null,pendingImport=null,pendingUpdate=null,reminderStatus={notifications:false,exact:false,alarmClock:false,watchdog:false,battery:true,persistent:true,scheduled:0,nextAt:0,error:''};
   try{state=M.validateState(JSON.parse(native?native.loadState():localStorage.getItem('classgrid-state')||'null'));}
   catch(e){state=M.defaultState();}
@@ -121,7 +123,7 @@
 
   let themeTransition=null;
   function revealTheme(button,event){
-    if(typeof document.startViewTransition!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(typeof document.startViewTransition!=='function'||instantAction()){
       applyTheme();
       return;
     }
@@ -209,10 +211,17 @@
     const scroller=$('.grid-scroll');
     scroller.addEventListener('scroll',()=>$('.home-content').classList.toggle('scrolled',scroller.scrollTop>0),{passive:true});
     let touch=null;
-    scroller.addEventListener('touchstart',e=>{touch=e.touches[0];},{passive:true});
+    scroller.addEventListener('touchstart',e=>{
+      touch=e.touches.length===1?e.touches[0]:null;
+    },{passive:true});
+    scroller.addEventListener('touchmove',e=>{
+      if(!touch)return;
+      const finger=e.touches[0],dx=finger.clientX-touch.clientX,dy=finger.clientY-touch.clientY;
+      if(e.touches.length!==1||(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)))touch=null;
+    },{passive:true});
     scroller.addEventListener('touchcancel',()=>{touch=null;},{passive:true});
     scroller.addEventListener('touchend',e=>{
-      if(!touch)return;
+      if(!touch||e.changedTouches[0].identifier!==touch.identifier)return;
       const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;
       touch=null;
       if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.35)changeWeek(week+(dx<0?1:-1));
@@ -221,8 +230,12 @@
   function changeWeek(next){
     if(next<1||next>table.totalWeeks||next===week)return;
     haptic('tick');
+    const direction=next>week?'week-next':'week-prev';
     week=next;
-    render();
+    renderSchedule();
+    fitVisibleCards();
+    $('#timetable').classList.add(direction);
+    updateCurrentTime(true);
   }
   function render(){
     renderSchedule();
@@ -256,15 +269,11 @@
       `<div class="period-label" style="grid-row:${n+1};grid-column:1"><b>${n+1}</b><small>${esc(p.start)}</small><small class="period-end">${esc(p.end)}</small></div>`+
       days.map((_,i)=>`<div class="slot${dates[i]===today?' todaycol':''}${n===4||n===8?' period-break':''}" style="grid-row:${n+1};grid-column:${i+2}"></div>`).join('')).join('')}
       ${occurrences.length||markers.length?'':`<div class="empty-tip"><span class="empty-title">本周暂无课程</span><span class="empty-sub">点「＋」添加课程，或从底部「导入」获取课表</span></div>`}`;
+    fittedGrid=null;
     grid.classList.remove('week-next','week-prev');
-    if(lastRenderedTable===table.id&&lastRenderedWeek!==week){
-      void grid.offsetWidth;
-      grid.classList.add(week>lastRenderedWeek?'week-next':'week-prev');
-    }
-    lastRenderedTable=table.id;
-    lastRenderedWeek=week;
     positionCards(occurrences,markers,conflicts);
     applyBackground(table);
+    lastRenderedTable=table.id;
   }
   const minutesOf=value=>Number(value.slice(0,2))*60+Number(value.slice(3));
   function updateCurrentTime(follow=false){
@@ -278,7 +287,7 @@
       if(period>0){
         const scroll=$('.grid-scroll'),top=scroll.querySelectorAll('.period-label')[period].offsetTop;
         if(top>scroll.scrollTop+scroll.clientHeight*.78)
-          scroll.scrollTo({top:Math.max(0,top-scroll.clientHeight*.42),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+          scroll.scrollTo({top:Math.max(0,top-scroll.clientHeight*.42),behavior:instantAction()?'instant':'smooth'});
       }
     }
     $('#timetable').querySelectorAll('.course-card[data-color]').forEach(card=>{
@@ -289,7 +298,10 @@
   }
   function fitVisibleCards(){
     if(page!=='home')return;
-    document.querySelectorAll('.course-card').forEach(card=>fitCardText(card,card.classList.contains('change-marker')));
+    const scroll=$('.grid-scroll'),width=scroll.clientWidth,height=scroll.clientHeight;
+    if(!width||!height||(fittedGrid?.width===width&&fittedGrid.height===height))return;
+    fittedGrid={width,height};
+    fitCardText();
   }
   function gridOffset(fraction,inset){
     return `calc(${fraction*100}% + var(--grid-axis) * ${1-fraction} + var(--grid-gutter) * ${1-2*fraction} + ${inset}px)`;
@@ -363,92 +375,81 @@
     if(isDark())bg=hsvToHex({...hsv,v:hsv.v*.85});
     return {bg,fg:'#fff'};
   }
-  // 根据实际可用高度调整字号，为教室和单双周标记预留空间。
-  function fitCardText(card,marker){
-    const title=card.querySelector('strong');
-    const secondary=card.querySelector('.course-room')||card.querySelector('span');
-    if(!title||!secondary)return;
-    const style=getComputedStyle(card);
-    let badge=card.querySelector('.week-badge');
-    const height=card.clientHeight;
-    const base=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
-    if(badge)badge.style.display='';
-    let reserve=badge?19:0;
-    let available=Math.max(24,height-base-reserve);
-    const GAP=3;
-    let roomLine=13;
-    const size=(titleSize)=>{
-      const roomSize=Math.max(9,Math.min(10,titleSize-2));
-      title.style.fontSize=titleSize+'px';
-      title.style.lineHeight=Math.round(titleSize*1.25)+'px';
-      title.style.display='block';title.style.webkitBoxOrient='';title.style.webkitLineClamp='none';
-      title.style.maxHeight='';title.style.overflow='hidden';
-      secondary.style.fontSize=roomSize+'px';
-      secondary.style.lineHeight=Math.max(11,Math.round(roomSize*1.3))+'px';
-      secondary.hidden=false;secondary.style.maxHeight='';
-      secondary.style.marginTop='0';
-      secondary.style.marginBottom=reserve+'px';
-      roomLine=Math.max(11,Math.round(roomSize*1.3));
-    };
-    const roomHeight=()=>secondary.hidden?0:Math.min(secondary.scrollHeight,parseFloat(secondary.style.maxHeight)||Infinity);
-    const fits=()=>title.scrollHeight+GAP+roomHeight()<=available+0.5;
-    const trySizes=()=>{
+  // 同一轮先写所有字号，再一起读高度，避免每张卡片都强制浏览器重新排版。
+  function fitCardText(){
+    const gap=3;
+    let pending=Array.from($('#timetable').querySelectorAll('.course-card'),card=>{
+      const style=getComputedStyle(card);
       const width=card.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-      const preferred=Math.max(11,Math.floor((width-.5)/3));
-      for(let titleSize=Math.min(13,preferred);titleSize>=9;titleSize--){size(titleSize);if(fits())return true;}
-      return false;
-    };
-    if(trySizes())return;
-    // 单节课的方块实在挤不下时，先去掉单双周徽标把空间让给课名与教室（多节大课保留徽标，
-    // 否则同一行方块的教室基线会高低不一）。
-    if(badge&&height<120){
-      badge.style.display='none';badge=null;reserve=0;
-      available=Math.max(24,height-base);
-      if(trySizes())return;
+      const height=card.clientHeight;
+      const preferred=Math.min(13,Math.max(11,Math.floor((width-.5)/3)));
+      return {title:card.querySelector('strong'),room:card.querySelector('span'),badge:card.querySelector('.week-badge'),
+        height,space:height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom),preferred,size:preferred,hideBadge:false};
+    });
+    for(const {title,room,badge} of pending){
+      title.style.display='block';
+      title.style.webkitLineClamp='none';
+      room.hidden=false;
+      room.style.maxHeight='';
+      if(badge)badge.style.display='';
     }
-    // 仍然放不下：优先保证教室（最多 3 行），名称按剩余高度截断。
-    size(9);
-    const lineHeight=parseFloat(getComputedStyle(title).lineHeight)||12;
-    const clampTitle=(lines)=>{
-      title.style.display='-webkit-box';title.style.webkitBoxOrient='vertical';
-      title.style.webkitLineClamp=String(lines);
-    };
-    secondary.style.maxHeight=Math.min(secondary.scrollHeight,roomLine*3)+'px';
-    let lines=Math.floor((available-GAP-roomHeight())/lineHeight);
-    if(lines<2){
-      secondary.style.maxHeight=Math.min(secondary.scrollHeight,roomLine*2)+'px';
-      lines=Math.floor((available-GAP-roomHeight())/lineHeight);
+    const crowded=[];
+    while(pending.length){
+      for(const item of pending){
+        const {title,room,size,badge}=item;
+        const roomSize=Math.max(9,Math.min(10,size-2));
+        item.titleLine=Math.round(size*1.25);
+        item.roomLine=Math.round(roomSize*1.3);
+        title.style.fontSize=size+'px';
+        title.style.lineHeight=item.titleLine+'px';
+        room.style.fontSize=roomSize+'px';
+        room.style.lineHeight=item.roomLine+'px';
+        room.style.marginTop='0';
+        room.style.marginBottom=badge&&!item.hideBadge?'19px':'0';
+        if(item.hideBadge)badge.style.display='none';
+      }
+      pending=pending.filter(item=>{
+        const available=Math.max(24,item.space-(item.badge&&!item.hideBadge?19:0));
+        const roomHeight=item.room.scrollHeight;
+        if(item.title.scrollHeight+gap+roomHeight<=available+.5)return false;
+        if(item.size>9){item.size--;return true;}
+        // 单节课优先显示课名和教室，多节课保留单双周标记。
+        if(item.badge&&!item.hideBadge&&item.height<120){
+          item.hideBadge=true;
+          item.size=item.preferred;
+          return true;
+        }
+        crowded.push({...item,available,roomHeight});
+        return false;
+      });
     }
-    if(lines>=1){clampTitle(lines);return;}
-    secondary.hidden=true;
-    clampTitle(Math.max(1,Math.floor(available/lineHeight)));
+    for(const {room,title,roomLine,titleLine,available,roomHeight} of crowded){
+      let limit=Math.min(roomHeight,roomLine*3);
+      if(available-gap-limit<2*titleLine)limit=Math.min(roomHeight,roomLine*2);
+      const lines=Math.floor((available-gap-limit)/titleLine);
+      room.style.maxHeight=limit+'px';
+      room.hidden=lines<1;
+      title.style.display='-webkit-box';
+      title.style.webkitBoxOrient='vertical';
+      title.style.webkitLineClamp=String(lines>0?lines:Math.max(1,Math.floor(available/titleLine)));
+    }
   }
   function fingerprint(root){
     if(!root)return '';
     return JSON.stringify([...root.querySelectorAll('input,select,textarea')].filter(x=>!x.closest('#color-picker')&&x.id!=='background-fade').map(x=>[x.id||x.className,x.type==='checkbox'||x.type==='radio'?x.checked:x.value]))+'|'+(root.querySelector('#color-choice')?.dataset.color||'');
   }
   // 填充式输入框：值为空时 label 居中显示，有值或聚焦时浮到顶部（M3 filled field 规范）
-  function syncFieldStates(root){
-    (root||document).querySelectorAll('.field').forEach(field=>{
-      const control=field.querySelector('input,select,textarea');
-      if(!control)return;
-      const empty=control.tagName!=='SELECT'&&!control.getAttribute('placeholder')
-        &&String(control.value||'').trim()==='';
-      field.classList.toggle('is-empty',empty);
-    });
+  function syncFieldState(field){
+    const control=field.querySelector('input,select,textarea');
+    if(!control)return;
+    const empty=control.tagName!=='SELECT'&&!control.placeholder&&!control.value.trim()&&!field.contains(document.activeElement);
+    field.classList.toggle('is-empty',empty);
   }
-  document.addEventListener('input',e=>{
-    const form=e.target.closest&&e.target.closest('#course-form');
-    if(form)syncFieldStates(form);
-  },true);
-  document.addEventListener('focusin',e=>{
-    const field=e.target.closest&&e.target.closest('.field');
-    if(field)field.classList.remove('is-empty');
-  },true);
+  document.addEventListener('focusin',e=>e.target.closest('.field')?.classList.remove('is-empty'));
   document.addEventListener('focusout',e=>{
-    const form=e.target.closest&&e.target.closest('#course-form');
-    if(form)syncFieldStates(form);
-  },true);
+    const field=e.target.closest('#course-form .field');
+    if(field)syncFieldState(field);
+  });
   function watchDraft(root){dirtyTarget=root;dirtyInitial=fingerprint(root);draftBaselines.set(root,dirtyInitial);queueMicrotask(()=>{if(dirtyTarget===root){dirtyInitial=fingerprint(root);draftBaselines.set(root,dirtyInitial);}});}
   function isDirty(){const sheet=$('#modal-root .sheet');return !!sheet&&draftBaselines.has(sheet)&&fingerprint(sheet)!==draftBaselines.get(sheet);}
   function confirmChange(title,message,accept,cancel,after){
@@ -484,6 +485,7 @@
   function showPage(){
     const shell=$('.shell'),home=page==='home',root=$('#page-root');
     shell.dataset.page=page;
+    if(!home)$('#timetable').classList.remove('week-next','week-prev');
     $('.home-content').hidden=!home;
     $('.fab').tabIndex=home?0:-1;
     root.hidden=home;
@@ -525,12 +527,14 @@
     scroller.addEventListener('scroll',()=>scroller.classList.toggle('scrolled',scroller.scrollTop>12),{passive:true});
   }
   function modal(title,body,actions='',heading=''){
+    const replacing=!!$('#modal-root .overlay');
     $('#toast').classList.remove('show');document.body.classList.add('dialog-open');
     $('#app').inert=true;
     $('#modal-root').innerHTML=`<div class="overlay" data-action="close-overlay"><div class="sheet-scrim" aria-hidden="true"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       <div class="sheet-head"><span class="sheet-handle" aria-hidden="true"></span>${heading||`<h2>${esc(title)}</h2>`}<button class="iconbtn sheet-back" data-action="color-cancel" aria-label="返回课程编辑" hidden>‹</button></div>
       <div class="sheet-body">${body}</div>${actions?`<div class="sheet-actions">${actions}</div>`:''}</section></div>`;
     const overlay=$('#modal-root .overlay');
+    if(replacing)overlay.classList.add('replacing');
     const sheet=overlay.querySelector('.sheet'),scrim=overlay.querySelector('.sheet-scrim');
     const head=sheet.querySelector('.sheet-head'),content=sheet.querySelector('.sheet-body');
     const controls='button,input,textarea,select,a,#color-field,#color-hue';
@@ -539,7 +543,7 @@
     const finish=(e,cancelled=false)=>{
       if(drag?.id!==e.pointerId)return;
       const flick=drag.distance>24&&drag.velocity>.6&&e.timeStamp-drag.lastTime<90;
-      const dismiss=drag.tracking&&!cancelled&&(drag.offset>65||flick);
+      const dismiss=drag.tracking&&!cancelled&&(drag.distance>65||flick);
       const tracking=drag.tracking;
       drag=null;
       if(!tracking)return;
@@ -552,7 +556,7 @@
 
     for(const area of [head,content]){
       area.addEventListener('pointerdown',e=>{
-        if(drag||e.button!==0||e.target.closest(controls)||(area===content&&content.scrollTop>0))return;
+        if(!e.isPrimary||drag||e.button!==0||e.target.closest(controls)||(area===content&&content.scrollTop>0))return;
         drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,lastTime:e.timeStamp,
           distance:0,velocity:0,offset:0,tracking:false};
         if(area===head)area.setPointerCapture(e.pointerId);
@@ -561,8 +565,8 @@
         if(drag?.id!==e.pointerId)return;
         const dy=e.clientY-drag.y,dx=e.clientX-drag.x;
         if(!drag.tracking){
-          if((area===content&&dy<0)||(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))){drag=null;return;}
-          if((area===content?dy:Math.abs(dy))<8)return;
+          if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+          if(Math.abs(dx)>Math.abs(dy)||(area===content&&(dy<0||content.scrollTop>0))){drag=null;return;}
           const transform=getComputedStyle(sheet).transform;
           drag.origin=transform==='none'?0:new DOMMatrixReadOnly(transform).m42;
           drag.scrimOrigin=Number(getComputedStyle(scrim).opacity);
@@ -575,7 +579,8 @@
         }
         e.preventDefault();
         drag.distance=dy;
-        drag.offset=Math.max(0,drag.origin+dy);
+        const offset=drag.origin+dy;
+        drag.offset=offset<0?-Math.min(10,Math.sqrt(-offset)):offset;
         const elapsed=e.timeStamp-drag.lastTime;
         drag.velocity=(e.clientY-drag.lastY)/Math.max(1,elapsed);
         drag.lastY=e.clientY;
@@ -598,7 +603,7 @@
     sheet.querySelectorAll('.field input,.field textarea').forEach(input=>{
       if(!input.hasAttribute('aria-label'))input.setAttribute('aria-label',input.closest('.field').querySelector('label').textContent);
     });
-    watchDraft(sheet);syncFieldStates(sheet);
+    watchDraft(sheet);sheet.querySelectorAll('.field').forEach(syncFieldState);
   }
   function requestDismiss(){
     if($('#color-picker')&&!$('#color-picker').hidden){closeColorPicker();return;}
@@ -625,8 +630,11 @@
         $('#app').inert=false;
       }
     };
-    if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)remove();
-    else setTimeout(remove,220);
+    if(document.hidden||instantAction())remove();
+    else{
+      const exit=sheet.getAnimations().find(a=>a.animationName==='sheetOut');
+      if(exit)exit.finished.then(remove,remove);else remove();
+    }
   }
   window.onBackRequested=()=>{
     if($('#discard-confirm')){handleAction('keep-editing');return true;}
@@ -834,7 +842,7 @@
       <h2 class="group-title">教务系统</h2>
       <div class="import-sources grouped-list">
         <button type="button" class="import-source list-option" data-action="school">
-          <span class="tile-icon school">${panelIcon('school')}</span>
+          <span class="tile-icon" data-icon="school">${panelIcon('school')}</span>
           <span class="source-copy"><strong>沈阳化工大学</strong><small>登录后提取个人课表</small></span>${chevron}
         </button>
       </div>
@@ -842,11 +850,11 @@
       <h2 class="group-title">本地导入</h2>
       <div class="import-files grouped-list">
         <button type="button" class="import-source list-option" data-action="pick-file">
-          <span class="tile-icon file">${panelIcon('file')}</span>
+          <span class="tile-icon" data-icon="file">${panelIcon('file')}</span>
           <span class="source-copy"><strong>选择课表文件</strong><small>CSV、Excel 或 JSON 备份</small></span>${chevron}
         </button>
         <button type="button" class="import-template list-option" data-action="template" aria-label="下载 CSV 课程模板">
-          <span class="tile-icon template">${panelIcon('timetable')}</span>
+          <span class="tile-icon" data-icon="timetable">${panelIcon('timetable')}</span>
           <span class="template-copy"><strong>CSV 模板</strong><small>填写课程、教室和周次</small></span>
           <span class="template-download" aria-hidden="true">${navIcon('import')}下载</span>
         </button>
@@ -904,7 +912,7 @@
   function settingsRow(icon,label,action,value=''){
     const [name,tab]=action.split('/');
     return `<button type="button" class="list-option" data-action="${name}"${tab?` data-tab="${tab}"`:''}>
-      <span class="tile-icon ${icon}">${panelIcon(icon)}</span><span class="row-label">${label}</span>
+      <span class="tile-icon" data-icon="${icon}">${panelIcon(icon)}</span><span class="row-label">${label}</span>
       ${value?`<small>${esc(value)}</small>`:''}${chevron}</button>`;
   }
   function openSettings(){
@@ -915,7 +923,7 @@
     if(settingsTab==='overview'){
       panel('设置',`<div class="grouped-list">
         <button class="list-option table-summary" data-action="settings-tab" data-tab="table">
-          <span class="tile-icon timetable">${panelIcon('timetable')}</span>
+          <span class="tile-icon" data-icon="timetable">${panelIcon('timetable')}</span>
           <span class="source-copy"><strong>${esc(table.name)}</strong><small>${term} · 共 ${table.totalWeeks} 周 · ${table.courses.length} 门课</small></span>${chevron}
         </button>
       </div>
@@ -1178,7 +1186,7 @@
         for(const key of ['.s-week-range','.s-week-custom'])added.querySelector(key).hidden=source.querySelector(key).hidden;
       }
       renumberSessions();
-      added.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      added.scrollIntoView({block:'nearest',behavior:instantAction()?'instant':'smooth'});
       return;
     }
     if(action==='remove-session'){if($('#sessions').children.length>1)button.closest('.session').remove();renumberSessions();return;}
@@ -1334,18 +1342,33 @@
       e.target.blur();
     }
   });
+  // 按压只属于当前手指，松手时先清除，不能让它延续到新页面或弹窗。
+  let press=null;
+  function releasePress(){
+    if(!press)return;
+    press.button.classList.remove('is-pressed');
+    press=null;
+  }
+  document.addEventListener('keydown',e=>{
+    if(['Enter',' ','Escape'].includes(e.key)&&!e.isComposing)
+      document.documentElement.classList.add('keyboard-action');
+  },true);
   document.addEventListener('pointerdown',e=>{
-    const button=e.target.closest('button');
-    if(!button||button.disabled||e.button!==0||button.matches('.course-card,.color-ring,.navbtn,#theme-switch,.quick-theme')||
-      matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const bounds=button.getBoundingClientRect();
-    button.style.setProperty('--ink-x',(e.clientX-bounds.left)+'px');
-    button.style.setProperty('--ink-y',(e.clientY-bounds.top)+'px');
-    button.classList.add('press-ink');
-  });
-  function clearInk(e){if(e.animationName==='pressInk')e.target.classList.remove('press-ink');}
-  document.addEventListener('animationend',clearInk);
-  document.addEventListener('animationcancel',clearInk);
+    document.documentElement.classList.remove('keyboard-action');
+    releasePress();
+    const button=e.target.closest('button:not(:disabled)');
+    if(!button||!e.isPrimary||e.button!==0||button.closest('.closing,.picker-closing,[inert]'))return;
+    press={button,id:e.pointerId,x:e.clientX,y:e.clientY};
+    button.classList.add('is-pressed');
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)releasePress();
+  },{passive:true});
+  for(const name of ['pointerup','pointercancel','lostpointercapture']){
+    document.addEventListener(name,e=>{if(press?.id===e.pointerId)releasePress();},true);
+  }
+  window.addEventListener('blur',releasePress);
+  document.addEventListener('visibilitychange',releasePress);
   document.addEventListener('pointerdown',e=>{
     const field=e.target.closest('#color-field');if(!field||$('#color-picker')?.hidden)return;
     field.setPointerCapture(e.pointerId);pickColorAt(e.clientX,e.clientY);

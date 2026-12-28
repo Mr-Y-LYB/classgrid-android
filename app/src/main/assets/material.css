@@ -53,7 +53,8 @@
   /* M3 motion */
   --md-ease-standard:cubic-bezier(.2,0,0,1);
   --md-ease-emphasized:cubic-bezier(.05,.7,.1,1);
-  --md-dur-short:150ms; --md-dur-medium:300ms;
+  --press-ease:cubic-bezier(.23,1,.32,1);
+  --drawer-ease:cubic-bezier(.32,.72,0,1);
 
   --md-scrim:rgba(0,0,0,.32);
 }
@@ -210,7 +211,7 @@
 }
 .weekday-row .today b{color:var(--md-sys-color-primary);font-weight:700}
 .weekday-row .today span{background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);font-weight:650}
-.grid-scroll{margin-inline:10px;border-radius:16px 16px 0 0;background:var(--group);container-type:size}
+.grid-scroll{margin-inline:10px;border-radius:16px 16px 0 0;background:var(--group);container-type:size;touch-action:pan-y pinch-zoom}
 .timetable{
   background:var(--group);padding-bottom:20px;
   grid-auto-rows:clamp(66px,calc((100cqh - var(--nav-height)) / 8),72px);
@@ -239,9 +240,7 @@
   border-radius:8px;padding:6px var(--card-inline-padding);gap:3px;border:0;font-weight:400;
   background-color:var(--card-bg);color:var(--card-fg);
   display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;
-  transition:transform var(--md-dur-short) var(--md-ease-standard);
 }
-.course-card:active{transform:scale(.97)}
 .course-card strong{
   display:block;flex:none;overflow:hidden;
   font-size:13px;line-height:16px;font-weight:600;letter-spacing:.1px;
@@ -316,11 +315,10 @@
 :root[data-theme] .nav-icon-wrap{
   display:grid;place-items:center;width:64px;height:32px;flex:none;
   border-radius:var(--md-shape-full);background:transparent;color:inherit;
-  transition:background-color var(--md-dur-short) var(--md-ease-standard);
 }
 :root[data-theme] .nav-icon-wrap svg{
   grid-area:1/1;width:24px;height:24px;display:block;
-  transition:opacity 120ms var(--md-ease-standard),transform 140ms var(--md-ease-standard);
+  transition:transform 100ms var(--press-ease);
 }
 :root[data-theme] .navbtn .nav-icon-on{opacity:0;transform:scale(.94)}
 :root[data-theme] .navbtn .nav-icon-off{opacity:1;transform:scale(1)}
@@ -329,8 +327,7 @@
 :root[data-theme] .navbtn.selected .nav-icon-on{opacity:1;transform:scale(1)}
 :root[data-theme] .navbtn.selected .nav-icon-off{opacity:0;transform:scale(.94)}
 /* Keep press feedback subtle on the primary navigation. */
-:root[data-theme] .navbtn:active .nav-icon-wrap svg{transform:scale(.94)}
-:root[data-theme] .navbtn:active .nav-icon-wrap{background:var(--md-sys-color-surface-container-highest)}
+:root[data-theme] .navbtn.is-pressed .nav-icon-wrap svg{transform:scale(.94);transition-duration:140ms}
 :root[data-theme] .navbtn span{font-size:12px;line-height:16px;letter-spacing:.5px;font-weight:500}
 
 .main-page{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -375,17 +372,18 @@
 /* ------------------------------------------------------------- 9. Sheets */
 .sheet-scrim{
   position:absolute;inset:0;pointer-events:none;background:var(--md-scrim);
-  animation:sheetScrimIn 180ms ease-out both;
-  transition:opacity 240ms var(--md-ease-emphasized);
+  animation:sheetScrimIn 180ms var(--press-ease) both;
+  transition:opacity 200ms var(--drawer-ease);
 }
 .sheet{
   position:relative;
-  animation:sheetIn 200ms var(--md-ease-emphasized) both;
-  transition:transform 240ms var(--md-ease-emphasized);
+  animation:sheetIn 220ms var(--drawer-ease) both;
+  transition:transform 200ms var(--drawer-ease);
 }
+.overlay.replacing .sheet-scrim{animation:none}
 .overlay.dragging :is(.sheet,.sheet-scrim){transition:none}
-.overlay.closing .sheet{animation:sheetOut 220ms var(--md-ease-standard) both}
-.overlay.closing .sheet-scrim{animation:sheetScrimOut 220ms var(--md-ease-standard) both}
+.overlay.closing .sheet{animation:sheetOut 200ms var(--drawer-ease) both}
+.overlay.closing .sheet-scrim{animation:sheetScrimOut 200ms var(--drawer-ease) both}
 @keyframes sheetIn{from{transform:translateY(60px)}to{transform:translateY(0)}}
 @keyframes sheetOut{from{transform:var(--dismiss-start)}to{transform:translateY(100%)}}
 @keyframes sheetScrimIn{from{opacity:0}to{opacity:1}}
@@ -438,12 +436,10 @@
   min-height:40px;padding:8px 12px;font-size:12px;line-height:16px;font-weight:500;
   background:transparent;color:var(--md-sys-color-primary);border:1px solid var(--md-sys-color-outline);
 }
-:root[data-theme] .button.small:active{background:var(--md-sys-color-primary-container)}
 :root[data-theme] .iconbtn{
   min-width:40px;min-height:40px;width:40px;height:40px;border-radius:var(--md-shape-full);
   color:var(--md-sys-color-on-surface-variant);
 }
-:root[data-theme] .iconbtn:active{background:var(--md-sys-color-surface-container-high)}
 
 /* --------------------------------------------------- 11. Texts & labels */
 :root[data-theme] .field label,
@@ -518,15 +514,16 @@
 .reminder-switch input{
   appearance:none;width:52px;height:32px;border-radius:var(--md-shape-full);
   border:2px solid var(--md-sys-color-outline);background:var(--md-sys-color-surface-container-highest);
-  position:relative;transition:background-color var(--md-dur-short) var(--md-ease-standard),border-color var(--md-dur-short) var(--md-ease-standard);
+  position:relative;flex:none;padding:0;
 }
 .reminder-switch input:after{
-  content:'';width:16px;height:16px;position:absolute;left:4px;top:6px;border-radius:50%;
-  background:var(--md-sys-color-outline);transition:transform var(--md-dur-medium) var(--md-ease-emphasized),background-color var(--md-dur-short) linear,width var(--md-dur-short) linear,height var(--md-dur-short) linear;
+  content:'';width:24px;height:24px;position:absolute;left:2px;top:2px;border-radius:50%;
+  background:var(--md-sys-color-outline);transform:translateX(0) scale(.6667);
+  transition:transform 160ms var(--press-ease);
 }
 .reminder-switch input:checked{background:var(--md-sys-color-primary);border-color:var(--md-sys-color-primary)}
 .reminder-switch input:checked:after{
-  background:var(--md-sys-color-on-primary);width:24px;height:24px;left:2px;top:2px;transform:translateX(20px);
+  background:var(--md-sys-color-on-primary);transform:translateX(20px) scale(1);
 }
 :root[data-theme] .permission-status,
 :root[data-theme] .note{
@@ -619,15 +616,15 @@
   background:var(--md-primary);color:var(--md-on-primary);flex:none;
 }
 .tile-icon svg,.import-page .list-option .tile-icon svg{width:20px;height:20px;color:inherit}
-.tile-icon.timetable{width:46px;height:46px;background:var(--md-sys-color-secondary-container);color:var(--md-primary);border-radius:14px}
-.tile-icon.timetable svg{width:25px;height:25px}
-.tile-icon.clock,.tile-icon.template{background:#477da9;color:#fff}
-.tile-icon.image{background:#8565b8;color:white}
-.tile-icon.alarm{background:#c57727;color:white}
-.tile-icon.data{background:#42866d;color:white}
-.tile-icon.update{background:#5379ab;color:white}
-.tile-icon.file{background:#3f8293;color:white}
-.tile-icon.message{background:#6c75a1;color:white}
+.tile-icon[data-icon=clock],.tile-icon[data-icon=timetable]{background:#477da9;color:#fff}
+.tile-icon[data-icon=image]{background:#8565b8;color:white}
+.tile-icon[data-icon=alarm]{background:#c57727;color:white}
+.tile-icon[data-icon=data]{background:#42866d;color:white}
+.tile-icon[data-icon=update]{background:#5379ab;color:white}
+.tile-icon[data-icon=file]{background:#3f8293;color:white}
+.tile-icon[data-icon=message]{background:#6c75a1;color:white}
+.table-summary .tile-icon{width:46px;height:46px;background:var(--md-sys-color-secondary-container);color:var(--md-primary);border-radius:14px}
+.table-summary .tile-icon svg{width:26px;height:26px}
 .grouped-list .source-copy,.grouped-list .template-copy{gap:3px}
 .grouped-list :is(.source-copy,.template-copy) strong{
   font-size:16px;font-weight:600;line-height:23px;color:var(--md-text);overflow-wrap:anywhere;
@@ -672,7 +669,7 @@
 }
 :root[data-theme] .course-editor-sheet #course-form .field>.md-control-trigger{color:var(--md-primary)}
 .course-editor-sheet .md-control-trigger svg{width:16px;height:16px;color:inherit}
-:root[data-theme] .course-editor-sheet #course-form .field>:is(input:focus,.md-control-trigger[aria-expanded=true]){
+:root[data-theme] .course-editor-sheet #course-form .field>:is(input:focus,.md-control-trigger:focus-visible){
   box-shadow:inset 0 -2px var(--md-primary);outline:0;
 }
 .course-editor-sheet .course-name-row .color-ring{
@@ -749,17 +746,25 @@
 }
 .md-control-trigger svg{width:20px;height:20px;flex:none;color:var(--md-sys-color-on-surface-variant)}
 .md-control-value{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.md-control-trigger:focus-visible,
-.md-control-trigger[aria-expanded=true]{outline:2px solid var(--md-sys-color-primary);outline-offset:-1px}
+.md-control-trigger:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-1px}
 .period-row .md-control-trigger{padding:10px 8px;justify-content:center;font-size:13px;min-height:44px;border-radius:var(--md-shape-xs)}
 .period-row .md-control-trigger svg{width:14px;height:14px}
-.md-picker-overlay{background:var(--md-scrim);align-items:center;display:flex;inset:0;justify-content:center;position:fixed;z-index:50;}
+.md-picker-overlay{
+  background:var(--md-scrim);align-items:center;display:flex;inset:0;justify-content:center;position:fixed;z-index:50;
+  transition:opacity 180ms var(--press-ease);
+}
 .md-picker-dialog{
   background:var(--popup);color:var(--md-text);
   border-radius:var(--md-shape-xl);padding:24px 0 16px;box-shadow:var(--md-elev-3);
   display:flex;flex-direction:column;max-height:100%;overflow:hidden;width:min(100%,352px);
-  animation:mdPickerEnter 200ms var(--md-ease-emphasized) both;
+  transition:transform 180ms var(--press-ease);
 }
+@starting-style{
+  .md-picker-overlay{opacity:0}
+  .md-picker-dialog{transform:translateY(8px) scale(.97)}
+}
+.md-picker-overlay.picker-closing{opacity:0;transition-duration:150ms}
+.picker-closing .md-picker-dialog{transform:translateY(6px) scale(.98);transition-duration:150ms}
 .md-picker-dialog h2{font-size:22px;line-height:28px;font-weight:600;margin:0;padding:0 24px 16px;color:var(--md-text)}
 .md-choice-list{display:grid;gap:4px;padding:0 12px}
 .md-choice{
@@ -784,7 +789,8 @@
   background-color:transparent;color:var(--md-sys-color-on-surface);display:grid;place-items:center;
 }
 .md-calendar-nav .md-month-title{font-size:14px;line-height:20px;font-weight:500;letter-spacing:.1px}
-.md-calendar-grid{padding:0 16px;gap:2px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+/* 固定六行日期，连续翻月时导航按钮留在原位。 */
+.md-calendar-grid{padding:0 16px;gap:2px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,1fr)}
 .md-calendar-grid .md-weekday{color:var(--md-sys-color-on-surface-variant);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.5px}
 .md-calendar-grid button{border-radius:var(--md-shape-full);color:var(--md-sys-color-on-surface);font-size:13px}
 .md-calendar-grid button.is-today{border-color:var(--md-sys-color-primary)}
@@ -811,7 +817,7 @@
 /* --------------------------------------------- 17. Dialog / toast / misc */
 .confirm-overlay{
   background:var(--md-scrim);display:grid;inset:0;place-items:center;position:fixed;
-  animation:mdPickerFade 160ms ease-out both;
+  animation:sheetScrimIn 160ms var(--press-ease) both;
 }
 .discard-dialog{
   width:min(100%,340px);padding:24px 24px 16px;background:var(--popup);overflow:auto;max-height:100%;
@@ -865,13 +871,6 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [role=tab]:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:2px}
-.button,.iconbtn,.navbtn,.course-card{
-  transition:background-color var(--md-dur-short) var(--md-ease-standard),
-             color var(--md-dur-short) var(--md-ease-standard),
-             box-shadow var(--md-dur-short) var(--md-ease-standard),
-             transform var(--md-dur-short) var(--md-ease-standard);
-}
-.button:active,.iconbtn:active,.navbtn:active,.todaybtn:active,.weekpill:active,.table-select:active,.manage-btn:active{transform:none;filter:none}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
@@ -918,8 +917,6 @@ textarea:focus-visible,
 :root[data-theme=dark] .settings-list button,
 :root[data-theme=dark] .reminder-switch,
 :root[data-theme=dark] .import-other summary{color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline-variant)}
-:root[data-theme=dark] .settings-list button:active,
-:root[data-theme=dark] .import-source:active{background:var(--md-sys-color-surface-container-high)}
 :root[data-theme=dark] .source-copy small,
 :root[data-theme=dark] .import-help,
 :root[data-theme=dark] .import-section-label,
@@ -945,8 +942,6 @@ textarea:focus-visible,
 :root[data-theme=dark] .update-browser{color:var(--md-sys-color-primary)}
 :root[data-theme=dark] .update-track{background:var(--md-sys-color-surface-container-highest)}
 :root[data-theme=dark] #toast{background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface)}
-:root[data-theme=dark] .iconbtn:active,
-:root[data-theme=dark] .plain:active{background:var(--md-sys-color-surface-container-high)}
 :root[data-theme=dark] .sheet-handle{background:var(--md-sys-color-on-surface-variant)}
 :root[data-theme=dark] .md-control-trigger{background:var(--md-sys-color-surface-container-lowest);color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline)}
 :root[data-theme=dark] #background-fade{accent-color:var(--md-sys-color-primary)}
@@ -984,8 +979,6 @@ textarea:focus-visible,
 .md-picker-dialog .error:empty{display:none}
 .md-time-fields{border:0}
 .md-choice.chosen .md-radio:after{content:'';width:10px;height:10px;border-radius:50%}
-.picker-closing{animation:mdPickerFade .15s ease-in reverse both;pointer-events:auto}
-.picker-closing .md-picker-dialog{animation:mdPickerEnter 150ms ease-in reverse both}
 .reminder-test-status:empty{display:none}
 .reminder-test{width:100%;margin:0 0 4px}
 /* CSV 模板行：标题与说明必须上下两行 */
@@ -1003,8 +996,8 @@ textarea:focus-visible,
 @keyframes weekInPrev{from{opacity:.55;transform:translateX(-16px)}to{opacity:1;transform:none}}
 @keyframes itemIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .main-page:not([hidden]) .page-body,.home-content:not([hidden]){animation:pageIn 120ms var(--md-ease-standard) both}
-.timetable.week-next{animation:weekInNext 200ms var(--md-ease-emphasized) both}
-.timetable.week-prev{animation:weekInPrev 200ms var(--md-ease-emphasized) both}
+.timetable.week-next{animation:weekInNext 150ms var(--press-ease) both}
+.timetable.week-prev{animation:weekInPrev 150ms var(--press-ease) both}
 .preview-item{animation:itemIn 220ms var(--md-ease-standard) both}
 .preview-item:nth-child(2){animation-delay:35ms}
 .preview-item:nth-child(3){animation-delay:70ms}
@@ -1012,11 +1005,9 @@ textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){
   .main-page:not([hidden]) .page-body,.home-content:not([hidden]),.timetable.week-next,.timetable.week-prev,
   .preview-item{animation:none!important}
-  .course-card:active{transform:none}
   :root[data-theme] .nav-indicator{transition:none}
 }
 
-@keyframes mdPickerFade{from{background:rgba(0,0,0,0)}to{background:var(--md-scrim)}}
 @keyframes mdPickerEnter{from{opacity:.65;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 
 
@@ -1032,7 +1023,7 @@ textarea:focus-visible,
 :root.theme-reveal::view-transition-new(root){mix-blend-mode:normal;opacity:1}
 :root.theme-reveal::view-transition-old(root){z-index:0}
 :root.theme-reveal::view-transition-new(root){
-  z-index:1;animation:themeReveal 400ms ease-out both;
+  z-index:1;animation:themeReveal 260ms var(--md-ease-standard) both;
 }
 @keyframes themeReveal{
   from{clip-path:circle(0px at var(--theme-x) var(--theme-y))}
@@ -1056,11 +1047,7 @@ textarea:focus-visible,
   min-height:66px;padding:10px 4px;border:1px solid var(--md-sys-color-outline-variant);
   border-radius:var(--md-shape-l);background:transparent;color:var(--md-sys-color-on-surface-variant);
   font-size:11px;line-height:14px;font-weight:500;letter-spacing:.2px;
-  transition:background-color var(--md-dur-short) var(--md-ease-standard),
-             border-color var(--md-dur-short) var(--md-ease-standard),
-             color var(--md-dur-short) var(--md-ease-standard);
 }
-.accent-chip:active{background:var(--md-sys-color-surface-container-high)}
 .accent-dot{
   width:26px;height:26px;border-radius:50%;display:block;flex:none;
   background:linear-gradient(135deg,var(--swatch-primary) 50%,var(--swatch-container) 50%);
@@ -1135,37 +1122,35 @@ textarea:focus-visible,
   padding:calc(12px + var(--sa-top)) max(12px,var(--sa-right))
     calc(12px + max(var(--sa-bottom),var(--sa-keyboard))) max(12px,var(--sa-left));
 }
-.md-picker-overlay:not(.picker-closing){animation:mdPickerFade 180ms ease-out both}
 .md-time-fields input:focus{background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}
 #toast{bottom:calc(var(--nav-height) + 10px)}
 button:focus-visible{outline:2px solid var(--md-sys-color-primary);outline-offset:-2px}
 
-/* A clipped ink layer expands from the contact point without altering the layout. */
-:is(.list-option,.button,.md-choice,.md-dialog-button,.week-option,.md-control-trigger,.accent-chip,.md-calendar-nav button,.md-calendar-grid button,.md-month-grid button){position:relative}
-@media(hover:hover){
-  :is(.schedule-icon,.schedule-title,.schedule-week,.fab,.week-option,.button,.list-option,.md-choice,.md-dialog-button,.accent-chip):hover:not(:disabled){
-    box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 5%,transparent);
+/* 按压时只改变按钮本身，切换弹层的同一帧复原底层按钮。 */
+button{touch-action:manipulation}
+button:not(.navbtn){transition:transform 100ms var(--press-ease),opacity 100ms var(--press-ease)}
+button.is-pressed:not(.navbtn){transform:scale(.97);opacity:.8;transition-duration:140ms}
+button.is-pressed:is(.list-option,.md-choice,.md-control-trigger){transform:none;opacity:.62}
+:is([inert],.closing,.picker-closing) button:not(.navbtn){
+  transition:none;transform:none;
+}
+@media(hover:hover) and (pointer:fine){
+  :is(.schedule-icon,.schedule-title,.schedule-week,.fab,.week-option,.button,.list-option,.md-choice,.md-dialog-button,.accent-chip):hover:not(:disabled):not([inert] *){
+    opacity:.82;
   }
 }
-button.press-ink::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:currentColor;animation:pressInk 320ms var(--md-ease-standard) both;
-}
-@keyframes pressInk{
-  from{clip-path:circle(4px at var(--ink-x) var(--ink-y));opacity:.16}
-  58%{opacity:.10}
-  to{clip-path:circle(145% at var(--ink-x) var(--ink-y));opacity:0}
-}
-/* 保留动画结束事件，防止关掉弹层后再次播放上次的按压反馈。 */
-:is([inert],.closing) .press-ink::before,.picker-open :is(#app,#modal-root) .press-ink::before{visibility:hidden}
-.md-choice.chosen .md-radio::after{animation:radioIn 170ms var(--md-ease-emphasized)}
-@keyframes radioIn{from{transform:scale(.38)}to{transform:scale(1)}}
-.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:itemIn 180ms var(--md-ease-standard)}
-@media(prefers-reduced-motion:reduce){
-  .confirm-overlay,.discard-dialog,.md-choice.chosen .md-radio::after,.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:none}
-  button:active{opacity:.76}
+#toast{transition:transform 180ms var(--press-ease),opacity 150ms var(--press-ease)}
+.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:itemIn 160ms var(--press-ease)}
+:root.keyboard-action :is(button,.nav-icon-wrap svg,.nav-indicator,.sheet,.sheet-scrim,.page-body,.settings-page,.home-content,.timetable,.md-picker-overlay,.md-picker-dialog,.confirm-overlay,.discard-dialog,#color-picker,#toast),
+:root.keyboard-action .reminder-switch input::after{
+  animation-duration:0s!important;animation-delay:0s!important;transition:none!important;
 }
 @media(prefers-reduced-motion:reduce){
-  .md-picker-dialog,.md-picker-overlay,.picker-closing .md-picker-dialog,body .md-picker-overlay:not(.picker-closing){animation:none}
+  .confirm-overlay,.discard-dialog,.settings-page:not([data-section=overview]),#color-picker:not([hidden]){animation:none}
+  button.is-pressed:not(.navbtn){transform:none}
+  button:not(.navbtn){transition:opacity 100ms var(--press-ease)!important}
+  :is([inert],.closing,.picker-closing) button:not(.navbtn){transition:none!important}
+  :root[data-theme] .navbtn .nav-icon-wrap svg{transform:none!important}
+  .md-picker-dialog,.picker-closing .md-picker-dialog{transform:none}
   .fab,.page-heading,.page-heading h1{transition:none}
 }

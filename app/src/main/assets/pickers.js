@@ -1,7 +1,7 @@
 /* Local Material choice/date/time dialogs; the original controls remain the data source. */
 (function(){
   'use strict';
-  let active=null,sequence=0,scheduled=false;
+  let active=null,sequence=0;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   const arrow=icon('<path d="m9 5 7 7-7 7"/>');
@@ -10,9 +10,16 @@
   const dateString=d=>`${String(d.getFullYear()).padStart(4,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   function close(){
     if(!active)return;const previous=active;active=null;
-    previous.root.classList.add('picker-closing');document.body.classList.remove('picker-open');
-    previous.trigger.setAttribute('aria-expanded','false');previous.trigger.focus({preventScroll:true});
-    setTimeout(()=>previous.root.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?0:160);
+    previous.trigger.setAttribute('aria-expanded','false');
+    previous.root.classList.add('picker-closing');
+    const remove=()=>{
+      previous.root.remove();
+      document.body.classList.remove('picker-open');
+      previous.parent.inert=previous.parent.id==='app'&&document.body.classList.contains('dialog-open');
+      if(previous.trigger.isConnected)previous.trigger.focus({preventScroll:true});
+    };
+    const exit=previous.root.getAnimations().find(a=>a.transitionProperty==='opacity');
+    if(exit)exit.finished.then(remove,remove);else remove();
   }
   function refresh(input){
     const trigger=input.nextElementSibling;if(!trigger?.classList.contains('md-control-trigger'))return;
@@ -46,22 +53,36 @@
       body=`<div class="md-time-fields"><label><span>时</span><input id="md-time-hour" type="text" inputmode="numeric" enterkeyhint="next" maxlength="2" value="${esc(hour)}" aria-label="小时" autocomplete="off"></label><span class="md-time-colon">:</span><label><span>分</span><input id="md-time-minute" type="text" inputmode="numeric" enterkeyhint="done" maxlength="2" value="${esc(minute)}" aria-label="分钟" autocomplete="off"></label></div><p class="md-time-hint">24 小时制</p><p id="md-time-error" class="error" role="alert"></p>`;
       actions='<button type="button" class="md-dialog-button" data-picker="cancel">取消</button><button type="button" class="md-dialog-button primary" data-picker="apply-time">确定</button>';
     }
-    root.innerHTML=`<section class="md-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="md-picker-title"><h2 id="md-picker-title">${esc(title)}</h2><div class="md-picker-body">${body}</div><div class="md-picker-actions">${actions}</div></section>`;
+    if(root.firstElementChild){
+      root.querySelector('.md-picker-body').innerHTML=body;
+    }else{
+      root.innerHTML=`<section class="md-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="md-picker-title"><h2 id="md-picker-title">${esc(title)}</h2><div class="md-picker-body">${body}</div><div class="md-picker-actions">${actions}</div></section>`;
+    }
   }
   function diag(msg){try{console.warn('[picker]',msg);}catch(e){}}
   function open(input,trigger){
-    if(active||input.disabled){diag('被拦截 active='+!!active+' disabled='+!!input.disabled);return;}
+    if(active||input.disabled||document.body.classList.contains('picker-open'))return;
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
     const root=document.createElement('div');root.className='md-picker-overlay';root.id='control-picker';document.body.appendChild(root);
-    const chosen=dateOf(input.value)||new Date();active={input,trigger,root,value:input.value||dateString(chosen),year:chosen.getFullYear(),month:chosen.getMonth(),monthView:false};
+    const parent=trigger.closest('#app,#modal-root');
+    parent.inert=true;
+    const chosen=dateOf(input.value)||new Date();active={input,trigger,root,parent,value:input.value||dateString(chosen),year:chosen.getFullYear(),month:chosen.getMonth(),monthView:false};
     document.body.classList.add('picker-open');trigger.setAttribute('aria-expanded','true');
-    try{render();}catch(err){diag('render 失败 '+(err&&err.message||err));}
+    render();
     root.addEventListener('click',e=>{
       if(!active||active.root!==root)return;
       if(e.target===root){close();return;}
       const choice=e.target.closest('[data-choice]');
       if(choice&&!choice.disabled){const option=input.options[Number(choice.dataset.choice)];if(option&&!option.disabled)commit(option.value);return;}
-      const date=e.target.closest('[data-date]');if(date&&!date.disabled){active.value=date.dataset.date;render();return;}
+      const date=e.target.closest('[data-date]');
+      if(date&&!date.disabled){
+        const old=root.querySelector('[data-date].chosen');
+        old?.classList.remove('chosen');old?.setAttribute('aria-pressed','false');
+        active.value=date.dataset.date;
+        date.classList.add('chosen');date.setAttribute('aria-pressed','true');
+        root.querySelector('.md-calendar-selected').textContent=active.value;
+        return;
+      }
       const month=e.target.closest('[data-month]');if(month){active.month=Number(month.dataset.month);active.monthView=false;render();return;}
       const action=e.target.closest('[data-picker]')?.dataset.picker;
       if(action==='cancel'){close();return;}
@@ -81,11 +102,10 @@
     // Focusing a time field is left to an explicit tap, to keep the opening layout stable.
     if(selected&&selected.tagName!=='INPUT')selected.focus({preventScroll:true});
   }
-  function enhance(){
-    scheduled=false;
-    for(const input of document.querySelectorAll('select,input[type=date],input[type=time]')){
-      if(input.closest('#control-picker'))continue;
-      if(input.dataset.materialControl){refresh(input);continue;}
+  const controls='select,input[type=date],input[type=time]';
+  function enhance(root){
+    for(const input of root.matches(controls)?[root]:root.querySelectorAll(controls)){
+      if(input.dataset.materialControl)continue;
       input.dataset.materialControl='true';input.hidden=true;input.tabIndex=-1;input.setAttribute('aria-hidden','true');
       const trigger=document.createElement('button');trigger.type='button';trigger.className='md-control-trigger';
       trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');
@@ -97,9 +117,16 @@
   }
   const observer=new MutationObserver(records=>{
     if(active&&!active.input.isConnected)close();
-    if(records.some(record=>Array.from(record.addedNodes).some(node=>node.nodeType===1&&!node.closest?.('#control-picker')&&!node.classList?.contains('md-control-trigger')))&&!scheduled){scheduled=true;queueMicrotask(enhance);}
+    for(const record of records){
+      for(const node of record.addedNodes){
+        if(node.nodeType===1&&node.isConnected&&!node.classList.contains('md-control-trigger'))enhance(node);
+      }
+    }
   });
-  observer.observe(document.body,{childList:true,subtree:true});enhance();
+  for(const root of document.querySelectorAll('#page-root,#modal-root')){
+    observer.observe(root,{childList:true,subtree:true});
+    enhance(root);
+  }
   // 指针与键盘都走委托：trigger 由 MutationObserver 动态插入，逐元素绑定在部分 WebView 上会丢
   function onTriggerActivate(e){
     const trigger=e.target&&e.target.closest&&e.target.closest('.md-control-trigger');
@@ -115,7 +142,10 @@
     const t=e.target;
     if(t&&t.classList&&t.classList.contains('md-control-trigger'))onTriggerActivate(e);
   },true);
-  const back=window.onBackRequested;window.onBackRequested=()=>{if(active){close();return true;}return back?back():false;};
+  const back=window.onBackRequested;window.onBackRequested=()=>{
+    if(document.body.classList.contains('picker-open')){close();return true;}
+    return back();
+  };
   document.addEventListener('keydown',e=>{
     if(!active)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}

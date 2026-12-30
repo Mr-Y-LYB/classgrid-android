@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.7.0",
-  "body": "## v2.7.0 · 2026-12-29\n\n- 修复设置首页和“导出日历”的日历图标偏移，调整闹钟与底部设置图标。\n- 松手或滑动时结束按钮按压反馈，修复弹窗打开后原按钮残留高亮的问题。\n- 改善课表左右滑动、弹层下拉和连续切换日期的手感，减少多指触碰引起的误翻周。\n- 返回课表时沿用已有的课程排版，减少切换卡顿。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.7.0.apk)\n\nAPK SHA-256 4d42d3f29de24ea00bfc6548403feff962b0cc6e9b3c9a4309c0c71bbf7b34a8\n",
+  "tag_name": "v2.8.0",
+  "body": "## v2.8.0 · 2026-12-30\n\n- 外观、导入方式和通知栏显示方式的分段选择器改用弹性滑块：切换时前缘先行、后缘跟进，选中的胶囊先伸展再回弹。\n- 底部提示条改为弹性上浮，成功与提醒使用不同图标，底部细条显示剩余停留时间；连续出现时最多叠放三条并向后收拢。\n- 开启或关闭课前提醒时，开关旋钮在移动过程中拉伸回弹，让状态切换更有手感。\n- 所有新增动效均遵循系统「减少动态效果」设置，开启后会直接切换并隐藏时间条。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.8.0.apk)\n\nAPK SHA-256 ee44a58b91eb780c7c6543a37c5b6a382bfe98277adce8aba8ee31e6621364b9\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.7.0.apk",
-      "size": 1095263,
-      "digest": "sha256:4d42d3f29de24ea00bfc6548403feff962b0cc6e9b3c9a4309c0c71bbf7b34a8",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.7.0/ClassGrid-v2.7.0.apk"
+      "name": "ClassGrid-v2.8.0.apk",
+      "size": 1100348,
+      "digest": "sha256:ee44a58b91eb780c7c6543a37c5b6a382bfe98277adce8aba8ee31e6621364b9",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.8.0/ClassGrid-v2.8.0.apk"
     }
   ]
 }

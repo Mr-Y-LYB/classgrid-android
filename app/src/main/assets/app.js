@@ -40,7 +40,7 @@
   const themeIcon=dark=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark?'<path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'}</svg>`;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 这两个值只在界面展示用，读不到也不能让整个脚本中断（否则就是白屏）
-  let appVersion='2.7.0',androidVersion='';
+  let appVersion='2.8.0',androidVersion='';
   try{if(native&&typeof native.appVersion==='function')appVersion=native.appVersion()||appVersion;}catch(e){}
   try{if(native&&typeof native.androidVersion==='function')androidVersion=native.androidVersion()||'';}catch(e){}
   let page='home',settingsTab='overview',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
@@ -57,7 +57,10 @@
   catch(e){state=M.defaultState();}
   let table=M.activeTable(state);week=Math.max(1,Math.min(table.totalWeeks,M.weekOf(table,M.todayDate())));
 
-  function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);}
+  function toast(message){
+    if(window.CGMotion)return window.CGMotion.toast(message);
+    const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);
+  }
   window.cgToast=toast;
   function releaseItems(notes){
     const clean=line=>line.replace(/^[-*•]\s*/, '').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
@@ -1127,6 +1130,7 @@
       return;
     }
     haptic('tick');
+    if(key==='remindersEnabled')window.CGMotion?.pulseSwitch(input);
     $('#permission-status').textContent=statusText();
     $('#reminder-check').innerHTML=reminderCheckHtml();
     if(key==='remindersEnabled'&&value&&native){

@@ -635,6 +635,34 @@ async function main(){
   assert.deepEqual(JSON.parse(await evaluate('localStorage.getItem("classgrid-state")')),JSON.parse(backup));
   await evaluate('window.onUpdateCheck({available:true,version:"2.1.2",notes:"- 测试公告",size:1040000,url:"https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.1.2/ClassGrid-v2.1.2.apk",digest:"sha256:'+ 'a'.repeat(64)+'"})');await wait(250);await shot('v211-update');
   assert.equal(await evaluate('document.querySelectorAll(".sheet-close").length'),0);
+  // ---- v2.8.0 motion additions (ported from Lucian UX/UI Prompt) ----
+  await click('[data-action=settings]');await click('[data-tab=appearance]');
+  const segAligned=await evaluate(`(()=>{const seg=document.querySelector('.appearance-card .segmented'),th=seg.querySelector('.seg-thumb'),lab=seg.querySelector('label:has(input:checked)');if(!th||!lab)return null;const a=th.getBoundingClientRect(),b=lab.getBoundingClientRect();return {dl:Math.abs(a.left-b.left),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height)}})()`);
+  assert.ok(segAligned&&segAligned.dl<1&&segAligned.dw<1&&segAligned.dh<1,JSON.stringify(segAligned));
+  await click('input[name=appearance][value=dark]');
+  const segMove=await evaluate(`(()=>{const th=document.querySelector('.appearance-card .segmented .seg-thumb');return [th.style.getPropertyValue('--tl'),th.style.getPropertyValue('--tr')]})()`);
+  assert.deepEqual(segMove,['.62s','.38s']);
+  await wait(700);
+  assert.ok(await evaluate(`(()=>{const seg=document.querySelector('.appearance-card .segmented'),th=seg.querySelector('.seg-thumb'),lab=seg.querySelector('label:has(input:checked)');const a=th.getBoundingClientRect(),b=lab.getBoundingClientRect();return Math.abs(a.left-b.left)<1&&Math.abs(a.right-b.right)<1})()`),'Segmented thumb settles on the selected option');
+  await click('input[name=appearance][value=light]');await wait(700);
+  await click('[data-action=home]');
+  await wait(3200);
+  await evaluate(`(()=>{['一','二','三','四'].forEach((x,i)=>window.cgToast('动效测试'+x));})()`);
+  await wait(420);
+  const toastState=await evaluate(`(()=>{const region=document.querySelector('#toast'),items=[...region.querySelectorAll('.toast-item')];return {count:items.length,text:region.textContent,icons:items.filter(i=>i.querySelector('.toast-ic svg')).length,prog:getComputedStyle(items.at(-1).querySelector('.toast-progress i')).animationName,stacked:items.some(i=>parseFloat(i.style.getPropertyValue('--s'))<1)}})()`);
+  assert.equal(toastState.count,3,JSON.stringify(toastState));
+  assert.equal(toastState.icons,3);assert.equal(toastState.prog,'toast-pb');assert.equal(toastState.stacked,true);
+  assert.match(toastState.text,/动效测试四/);assert.doesNotMatch(toastState.text,/动效测试一/);
+  await shot('v280-toast-stack');
+  await wait(3000);assert.equal(await evaluate('document.querySelectorAll("#toast .toast-item").length'),0);
+  await click('[data-action=settings]');await click('[data-tab=reminder]');
+  const swOn=await evaluate(`(()=>{const i=document.querySelector('#reminder-enabled');const before=i.checked;i.click();return {before,after:i.checked,cls:i.className}})()`);
+  assert.equal(swOn.after,!swOn.before);assert.match(swOn.cls,swOn.after?/switch-pop-on/:/switch-pop-off/);
+  await wait(380);assert.doesNotMatch(await evaluate('document.querySelector("#reminder-enabled").className'),/switch-pop/);
+  const swOff=await evaluate(`(()=>{const i=document.querySelector('#reminder-enabled');i.click();return {after:i.checked,cls:i.className}})()`);
+  assert.equal(swOff.after,swOn.before);assert.match(swOff.cls,swOff.after?/switch-pop-on/:/switch-pop-off/);
+  await wait(380);
+  await click('[data-action=home]');
   assert.deepEqual(errors,[]);console.log('ClassGrid Material UI and portal extraction tests passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(socket)socket.close();browser.kill();});

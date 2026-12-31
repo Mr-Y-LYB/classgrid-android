@@ -1,12 +1,12 @@
 {
-  "tag_name": "v2.8.0",
-  "body": "## v2.8.0 · 2026-12-30\n\n- 外观、导入方式和通知栏显示方式的分段选择器改用弹性滑块：切换时前缘先行、后缘跟进，选中的胶囊先伸展再回弹。\n- 底部提示条改为弹性上浮，成功与提醒使用不同图标，底部细条显示剩余停留时间；连续出现时最多叠放三条并向后收拢。\n- 开启或关闭课前提醒时，开关旋钮在移动过程中拉伸回弹，让状态切换更有手感。\n- 所有新增动效均遵循系统「减少动态效果」设置，开启后会直接切换并隐藏时间条。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.8.0.apk)\n\nAPK SHA-256 ee44a58b91eb780c7c6543a37c5b6a382bfe98277adce8aba8ee31e6621364b9\n",
+  "tag_name": "v2.8.1",
+  "body": "## v2.8.1 · 2026-12-31\n\n- 修复底部提示条深浅色反转。保留弹性上浮和叠放，缩短动效，点击“检查更新”后立即显示进度提示，结果就地替换。\n- 修复分段选择器、课前提醒开关等控件触摸后偶发的矩形高亮残影，保留选中胶囊、开关回弹和键盘焦点提示。\n\n[备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.8.1.apk)\n\nAPK SHA-256 5f680938202188fb43603b884360e5edbd0d74e374ef8ce996a3c351c48faf7f\n",
   "assets": [
     {
-      "name": "ClassGrid-v2.8.0.apk",
-      "size": 1100348,
-      "digest": "sha256:ee44a58b91eb780c7c6543a37c5b6a382bfe98277adce8aba8ee31e6621364b9",
-      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.8.0/ClassGrid-v2.8.0.apk"
+      "name": "ClassGrid-v2.8.1.apk",
+      "size": 1101148,
+      "digest": "sha256:5f680938202188fb43603b884360e5edbd0d74e374ef8ce996a3c351c48faf7f",
+      "browser_download_url": "https://github.com/Mr-Y-LYB/classgrid-android/releases/download/v2.8.1/ClassGrid-v2.8.1.apk"
     }
   ]
 }

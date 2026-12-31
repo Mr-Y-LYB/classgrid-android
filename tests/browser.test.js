@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
-const edge='C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const edge=process.env.CLASSGRID_BROWSER||'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const root=path.resolve(__dirname,'..');
 const profile=path.join(root,'build',`browser-profile-${process.pid}-${Date.now()}`);
 const browser=spawn(edge,['--headless=new','--disable-gpu','--disable-extensions','--disable-sync','--no-first-run','--no-default-browser-check',
@@ -71,7 +71,9 @@ async function main(){
       constructor(...args){super(...(args.length?args:[fixtureTime]));}
       static now(){return fixtureTime;}
     };`});
-  const appUrl='file:///'+path.join(root,'app/src/main/assets/index.html').replace(/\\/g,'/');
+  const appUrl=require('node:url').pathToFileURL(path.join(process.env.CLASSGRID_WEB_ASSETS||path.join(root,'app/src/main/assets'),'index.html')).href;
+  const feedback=()=>require('./touch-feedback.cjs')({command,evaluate,wait,appUrl,recordOnly:process.argv.includes('--feedback-probe')});
+  if(process.argv.includes('--feedback-only')||process.argv.includes('--feedback-probe')){await feedback();return;}
   const M=require('../app/src/main/assets/model.js'),I=require('../app/src/main/assets/import.js');
   const screenshots=path.join(root,'build','ui-test-shots');
   fs.mkdirSync(screenshots,{recursive:true});
@@ -341,6 +343,9 @@ async function main(){
   await command('Emulation.setTouchEmulationEnabled',{enabled:true});
   await click('#theme-switch');
   await click('.course-card:has(.week-badge)');
+  // Wait for the actual first paint and entrance, not a wall-clock delay:
+  // an active drawer intentionally measures drags from its animated position.
+  await evaluate("new Promise(r=>requestAnimationFrame(r)).then(()=>Promise.all(document.querySelector('.sheet').getAnimations().map(a=>a.finished)))");
   const touch=await evaluate(`(()=>{
     const rect=document.querySelector('.sheet-head').getBoundingClientRect();
     return {x:rect.left+100,y:rect.top+18};
@@ -663,6 +668,7 @@ async function main(){
   assert.equal(swOff.after,swOn.before);assert.match(swOff.cls,swOff.after?/switch-pop-on/:/switch-pop-off/);
   await wait(380);
   await click('[data-action=home]');
+  await feedback();
   assert.deepEqual(errors,[]);console.log('ClassGrid Material UI and portal extraction tests passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{if(socket)socket.close();browser.kill();});

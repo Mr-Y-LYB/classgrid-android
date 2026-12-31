@@ -830,7 +830,7 @@
 .discard-dialog button{padding-inline:12px}
 .md-dialog-button.destructive{color:var(--md-error)}
 :root[data-theme] #toast{
-  background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);
+  background:var(--popup);color:var(--md-text);
   border-radius:var(--md-shape-xs);font-size:14px;line-height:20px;letter-spacing:.2px;
   padding:14px 16px;box-shadow:var(--md-elev-3);
 }
@@ -941,7 +941,7 @@ textarea:focus-visible,
 :root[data-theme=dark] .update-head{border-color:var(--md-sys-color-outline-variant)}
 :root[data-theme=dark] .update-browser{color:var(--md-sys-color-primary)}
 :root[data-theme=dark] .update-track{background:var(--md-sys-color-surface-container-highest)}
-:root[data-theme=dark] #toast{background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface)}
+:root[data-theme=dark] #toast{background:var(--popup);color:var(--md-text)}
 :root[data-theme=dark] .sheet-handle{background:var(--md-sys-color-on-surface-variant)}
 :root[data-theme=dark] .md-control-trigger{background:var(--md-sys-color-surface-container-lowest);color:var(--md-sys-color-on-surface);border-color:var(--md-sys-color-outline)}
 :root[data-theme=dark] #background-fade{accent-color:var(--md-sys-color-primary)}

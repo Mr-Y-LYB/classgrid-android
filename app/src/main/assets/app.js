@@ -40,7 +40,7 @@
   const themeIcon=dark=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${dark?'<path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'}</svg>`;
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // 这两个值只在界面展示用，读不到也不能让整个脚本中断（否则就是白屏）
-  let appVersion='2.8.0',androidVersion='';
+  let appVersion='2.8.1',androidVersion='';
   try{if(native&&typeof native.appVersion==='function')appVersion=native.appVersion()||appVersion;}catch(e){}
   try{if(native&&typeof native.androidVersion==='function')androidVersion=native.androidVersion()||'';}catch(e){}
   let page='home',settingsTab='overview',dirtyTarget=null,dirtyInitial='',pendingLeave=null;
@@ -57,8 +57,8 @@
   catch(e){state=M.defaultState();}
   let table=M.activeTable(state);week=Math.max(1,Math.min(table.totalWeeks,M.weekOf(table,M.todayDate())));
 
-  function toast(message){
-    if(window.CGMotion)return window.CGMotion.toast(message);
+  function toast(message,options){
+    if(window.CGMotion)return window.CGMotion.toast(message,options);
     const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2800);
   }
   window.cgToast=toast;
@@ -1294,7 +1294,14 @@
     if(action==='autostart'){if(native?.openAutoStartSettings)native.openAutoStartSettings();else toast('请在安卓应用中设置');return;}
     if(action==='backup'){exportFile('ClassGrid-backup.json','application/json',JSON.stringify(state));return;}
     if(action==='ics'){exportFile('ClassGrid-'+table.name+'.ics','text/calendar',M.toIcs(table));return;}
-    if(action==='check-update'){if(native)native.checkForUpdates(true);else toast('请在安卓应用中检查更新');return;}
+    if(action==='check-update'){
+      if(native){
+        toast('正在检查更新…',{key:'update-check',pending:true});
+        try{native.checkForUpdates(true);}
+        catch(e){window.onUpdateCheck({manual:true,error:'无法开始检查更新，请稍后重试'});}
+      }else toast('请在安卓应用中检查更新');
+      return;
+    }
     if(action==='feedback'){openFeedback();return;}
     if(action==='feedback-github'||action==='feedback-share'){
       const report=feedbackReport();if(!report)return;
@@ -1468,8 +1475,9 @@
     const el=$('#reminder-test-status');if(el)el.textContent=message;else toast(message);
   };
   window.onUpdateCheck=data=>{
-    if(data.error){if(data.manual)toast(data.error);return;}
-    if(!data.available){if(data.manual)toast('已是最新版本');return;}
+    if(data.error){if(data.manual)toast(data.error,{key:'update-check'});return;}
+    if(!data.available){if(data.manual)toast('已是最新版本',{key:'update-check'});return;}
+    window.CGMotion?.clearToast('update-check');
     pendingUpdate=data;
     modal('发现新版本',`<div class="update-head"><span class="update-badge">v${esc(data.version)}</span>
       ${data.size?`<span class="muted">${Math.max(1,Math.round(data.size/1024))} KB</span>`:''}</div>

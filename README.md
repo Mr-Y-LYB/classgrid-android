@@ -21,7 +21,7 @@ CSV/XLSX 表头：`课程,教师,教室,星期,开始节,结束节,周次`。周
 
 联网打开应用时检查 [GitHub Releases](https://github.com/Mr-Y-LYB/classgrid-android/releases)。确认更新后，应用下载并校验 APK，安卓系统会请求安装确认。下载失败时可重试，或使用窗口里的浏览器下载入口。
 
-如应用内下载失败，可从 [GitHub 最新版本](https://github.com/Mr-Y-LYB/classgrid-android/releases/latest) 或 [v2.8.0 备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.8.0.apk) 获取 APK，直接覆盖安装。
+如应用内下载失败，可从 [GitHub 最新版本](https://github.com/Mr-Y-LYB/classgrid-android/releases/latest) 或 [v2.8.1 备用下载](https://gcore.jsdelivr.net/gh/Mr-Y-LYB/classgrid-android@main/downloads/ClassGrid-v2.8.1.apk) 获取 APK，直接覆盖安装。
 
 ## 构建
 
